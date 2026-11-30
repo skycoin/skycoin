@@ -174,6 +174,7 @@ func render(w http.ResponseWriter, r *http.Request, n Node, info *nodeInfo, o Op
 		Coin:    coin,
 		Syncing: syncing,
 	}
+	p.Card = ui2.CardURL(p.Origin, r.URL.Path, p.Base, Asset("img/og-skycoin.png"))
 	if o.Classic != "" {
 		p.Classic = o.Classic + strings.TrimPrefix(r.URL.Path, "/")
 	}

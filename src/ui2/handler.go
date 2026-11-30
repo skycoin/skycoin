@@ -415,6 +415,7 @@ func render(w http.ResponseWriter, r *http.Request, o Options, c templ.Component
 		Classic: o.Classic,
 		Root:    o.Root,
 		Build:   BuildID(o),
+		Card:    CardURL(RequestOrigin(r), r.RequestURI, BaseFor(r.URL.Path), Asset("og-skycoin.png")),
 	}
 	if cs, ok := r.Context().Value(coinsKey{}).(*coinState); ok {
 		p.Coin, p.Coins = cs.cur, cs.all

@@ -1,6 +1,6 @@
 module github.com/skycoin/skycoin
 
-go 1.27.3
+go 1.27.4
 
 require (
 	github.com/0magnet/bbolt v1.5.1-0.20261004204806-45fff0d5382d

@@ -56,7 +56,7 @@ type Page struct {
 	Path string
 	// Origin is scheme://host of the public site, for canonical links.
 	Origin string
-	// Card is the absolute URL of the link preview image.
+	// Card is the absolute URL of the Skycoin link preview image, empty for other coins.
 	Card string
 	Lang string
 	Coin Coin

@@ -11,6 +11,8 @@ import (
 	"context"
 	"embed"
 	"io/fs"
+	"net/http"
+	"net/url"
 	"strings"
 )
 
@@ -56,6 +58,8 @@ type Page struct {
 	// offers, when it serves several.
 	Coin  *Coin
 	Coins []Coin
+	// Card is the absolute URL of the link preview image, empty when unknown.
+	Card string
 }
 
 // Gateway is the gateway of the page's coin, empty for a Skycoin or fiber coin.
@@ -84,4 +88,35 @@ func From(ctx context.Context) *Page {
 // fill {{ name }} placeholders.
 func T(ctx context.Context, key string, args ...string) string {
 	return catalog.T(From(ctx).Lang, key, args...)
+}
+
+// CardURL is the absolute URL of the link preview image asset, which chat
+// apps need. base is the page's Base and origin its public scheme://host. It
+// is empty when origin is.
+func CardURL(origin, requestURI, base, asset string) string {
+	if origin == "" {
+		return ""
+	}
+	page, err := url.Parse(origin + requestURI)
+	if err != nil {
+		return ""
+	}
+	rel, err := url.Parse(base + asset)
+	if err != nil {
+		return ""
+	}
+	return page.ResolveReference(rel).String()
+}
+
+// RequestOrigin is the scheme://host the request was made to.
+func RequestOrigin(r *http.Request) string {
+	scheme := "http"
+	if r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https") {
+		scheme = "https"
+	}
+	host := r.Host
+	if h := r.Header.Get("X-Forwarded-Host"); h != "" {
+		host = h
+	}
+	return scheme + "://" + host
 }

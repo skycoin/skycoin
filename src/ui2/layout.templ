@@ -10,6 +10,16 @@ templ Layout(title, nav string) {
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<base href={ From(ctx).Base }/>
 			<title>{ title } · { T(ctx, "app.name") }</title>
+			if From(ctx).Card != "" {
+				<meta property="og:title" content={ title + " · " + T(ctx, "app.name") }/>
+				<meta property="og:description" content={ T(ctx, "app.name") }/>
+				<meta property="og:type" content="website"/>
+				<meta property="og:image" content={ From(ctx).Card }/>
+				<meta property="og:image:width" content="976"/>
+				<meta property="og:image:height" content="407"/>
+				<meta name="twitter:card" content="summary_large_image"/>
+				<meta name="twitter:image" content={ From(ctx).Card }/>
+			}
 			<link rel="icon" href={ From(ctx).Root + "favicon.ico" }/>
 			<script src={ Asset("theme.js") }></script>
 			<link rel="stylesheet" href={ Asset("ui2.css") }/>

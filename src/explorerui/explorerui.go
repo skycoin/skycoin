@@ -56,8 +56,10 @@ type Page struct {
 	Path string
 	// Origin is scheme://host of the public site, for canonical links.
 	Origin string
-	Lang   string
-	Coin   Coin
+	// Card is the absolute URL of the link preview image.
+	Card string
+	Lang string
+	Coin Coin
 	// Syncing is a node still catching up with the network.
 	Syncing bool
 	// Classic is the same page in the Angular explorer, empty when there is

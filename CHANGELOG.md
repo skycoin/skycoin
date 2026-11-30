@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Added
 
+- `visor.Config` has two optional hooks for fiber chains that keep their own
+  state in the blocks, such as CX chains. `BlockBodyFinish` sets the body of
+  each block the publisher makes, and `BlockCheck` can refuse a block before
+  it is executed. Both are nil on Skycoin, which behaves as before.
 - The web wallet and its ui2 pages have a Simplified Chinese translation.
   Embedded in the Skywire dashboard the wallet starts in the dashboard
   language, and Coin Hours is translated wherever it is shown.

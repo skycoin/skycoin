@@ -424,6 +424,16 @@ func (vs *Visor) createBlockFromTxns(tx *dbutil.Tx, txns coin.Transactions, when
 		return coin.Block{}, err
 	}
 
+	if vs.Config.BlockBodyFinish != nil {
+		txns, err := vs.Config.BlockBodyFinish(head, b.Body.Transactions)
+		if err != nil {
+			return coin.Block{}, err
+		}
+		if b, err = vs.blockchain.NewBlock(tx, txns, when); err != nil {
+			return coin.Block{}, err
+		}
+	}
+
 	return *b, nil
 }
 
@@ -518,6 +528,12 @@ func (vs *Visor) executeSignedBlock(tx *dbutil.Tx, b coin.SignedBlock) error {
 // executeSignedBlockUnsafe add a block to the blockchain, or returns error.
 // Blocks must be executed in sequence. Block signature is not verified.
 func (vs *Visor) executeSignedBlockUnsafe(tx *dbutil.Tx, b coin.SignedBlock) error {
+	if vs.Config.BlockCheck != nil {
+		if err := vs.Config.BlockCheck(b); err != nil {
+			return err
+		}
+	}
+
 	if err := vs.blockchain.ExecuteBlock(tx, &b); err != nil {
 		return err
 	}

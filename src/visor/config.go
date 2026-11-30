@@ -61,6 +61,13 @@ type Config struct {
 	GenesisCoinVolume uint64
 	// enable arbitrating mode
 	Arbitrating bool
+
+	// BlockBodyFinish, when set, gets the transactions of each block the publisher
+	// makes and returns the ones the block holds. Skycoin leaves it nil.
+	BlockBodyFinish func(head *coin.SignedBlock, txns coin.Transactions) (coin.Transactions, error)
+	// BlockCheck, when set, sees each block before it is executed, on the publisher
+	// and on every peer, and a block it refuses is not executed. Skycoin leaves it nil.
+	BlockCheck func(b coin.SignedBlock) error
 }
 
 // NewConfig creates Config

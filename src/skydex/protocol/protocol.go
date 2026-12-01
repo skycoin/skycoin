@@ -168,12 +168,23 @@ func Unmarshal(payload []byte) (Envelope, error) {
 // Failed reports whether the envelope is an error response.
 func (e Envelope) Failed() bool { return e.Status == StatusError }
 
+// ErrorResponseCoded is ErrorResponse with a stable message code and its
+// parameters for client-side translation.
+func ErrorResponseCoded(id, code, messageCode, message string, params map[string]string) Envelope {
+	env, _ := NewResponse(id, StatusError, ErrorData{Code: code, Message: message, MessageCode: messageCode, Params: params}) //nolint:errcheck
+	return env
+}
+
 // --- Payloads ---
 
 // ErrorData is the Data of an error response.
 type ErrorData struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`
+	// MessageCode is a stable key a client maps to translated text, Params
+	// fills its placeholders. Message stays as the English fallback.
+	MessageCode string            `json:"message_code,omitempty"`
+	Params      map[string]string `json:"params,omitempty"`
 }
 
 // RegisterRequest registers/updates the caller's wallet addresses. The user is
@@ -195,7 +206,9 @@ type RegisterRequest struct {
 
 // MessageData is a simple human-readable message payload (generic success).
 type MessageData struct {
-	Message string `json:"message"`
+	Message     string            `json:"message"`
+	MessageCode string            `json:"message_code,omitempty"`
+	Params      map[string]string `json:"params,omitempty"`
 }
 
 // GetCurrenciesResponse lists what this market currently accepts: the payment

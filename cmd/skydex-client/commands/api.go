@@ -257,7 +257,7 @@ func forward(w http.ResponseWriter, sess *session, msgType string, data any) {
 	if resp.Failed() {
 		var e protocol.ErrorData
 		_ = resp.Bind(&e) //nolint:errcheck
-		writeJSON(w, statusForCode(e.Code), map[string]any{"error": e.Message, "code": e.Code})
+		writeJSON(w, statusForCode(e.Code), map[string]any{"error": e.Message, "code": e.Code, "message_code": e.MessageCode, "params": e.Params})
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")

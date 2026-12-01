@@ -904,6 +904,39 @@ the market has configured.
 | `SESSION_CONFLICT` | User is connected from elsewhere |
 | `INTERNAL_ERROR` | Internal market error |
 
+#### Message codes
+
+An error response also carries `message_code` and, where the text has a variable
+part, `params` (string values). A success response with a user-facing message
+carries them too. `message` stays as the English fallback, so clients that ignore
+the new fields keep working. A client maps `message_code` to its own translated
+text and fills the placeholders from `params`. Codes are stable once released.
+
+| `message_code` | `params` | English `message` |
+|---|---|---|
+| `user_registered` | | User registered successfully |
+| `listing_canceled` | | Listing canceled. |
+| `offer_canceled` | | Offer canceled. Your SKY will be returned shortly. |
+| `order_canceled` | | Order canceled. |
+| `order_canceled_blocked` | | Order canceled, cancellation limit reached |
+| `order_canceled_one_more` | | Order canceled, one more purchase allowed |
+| `order_canceled_n_more` | `remaining` | Order canceled, N more purchases allowed |
+| `payout_address_missing` | `coin` | add a COIN payout address in Settings before selling for COIN |
+| `payout_wallet_invalid` | `coin` | invalid COIN wallet address |
+| `sell_coin_unavailable` | `coin` | sell coin not available at this market |
+| `payment_currency_unavailable` | `coin` | payment currency not available at this market |
+| `escrow_wallet_missing` | `coin` | escrow wallet not configured |
+| `amount_below_minimum` | `minimum` | amount is below the minimum trade size |
+| `amount_above_maximum` | `maximum` | amount is above the maximum trade size |
+| `listing_pending_exists` | | you already have a pending listing |
+| `payment_pending_duplicate` | | identical pending payment to this seller exists |
+| `invalid_register_payload`, `invalid_listing_payload`, `invalid_buy_payload`, `invalid_cancel_payload`, `invalid_order_status_payload` | | invalid request payload |
+| `sky_wallet_required`, `sky_wallet_invalid`, `wallets_not_registered` | | wallet missing or invalid |
+| `amount_price_not_positive`, `amount_price_too_large`, `amount_too_small`, `price_too_small`, `coins_must_differ` | | listing value checks |
+| `buyer_banned`, `buyer_blocked`, `product_not_found`, `product_unavailable`, `seller_wallet_missing` | | buy checks |
+| `listing_not_found`, `listing_not_cancelable`, `offer_already_selected`, `order_not_found`, `order_not_cancelable` | | cancel and lookup checks |
+| `internal_error` | | internal error |
+
 ### 8.4. dmsg connection protocol
 1. **Connect:** The client opens a dmsg connection using the market's public key.
 2. **Session management:** The market creates a session per active connection and records

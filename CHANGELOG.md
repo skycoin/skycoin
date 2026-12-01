@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Added
 
+- SkyDEX market responses carry a stable `message_code` and `params` beside the
+  English `message`, so clients can show translated text. The codes are listed
+  in `src/skydex/skydex-design.md`.
 - `visor.Config` has two optional hooks for fiber chains that keep their own
   state in the blocks, such as CX chains. `BlockBodyFinish` sets the body of
   each block the publisher makes, and `BlockCheck` can refuse a block before

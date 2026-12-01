@@ -78,7 +78,7 @@ func allocUniqueAmount(base float64, decimals int, exists func(float64) (bool, e
 func success(id string, data any) protocol.Envelope {
 	env, err := protocol.NewResponse(id, protocol.StatusSuccess, data)
 	if err != nil {
-		return protocol.ErrorResponse(id, protocol.CodeInternalError, "failed to encode response")
+		return protocol.ErrorResponseCoded(id, protocol.CodeInternalError, "internal_error", "failed to encode response", nil)
 	}
 	return env
 }
@@ -87,7 +87,7 @@ func success(id string, data any) protocol.Envelope {
 // implementation details never leak to clients.
 func (s *Server) internal(id, op string, err error) protocol.Envelope {
 	s.log.WithError(err).Errorf("skydex-market: %s failed", op)
-	return protocol.ErrorResponse(id, protocol.CodeInternalError, "internal error")
+	return protocol.ErrorResponseCoded(id, protocol.CodeInternalError, "internal_error", "internal error", nil)
 }
 
 // unfreeze best-effort returns a product to the market after a failed buy.
@@ -102,10 +102,10 @@ func (s *Server) unfreeze(productID string) {
 func (s *Server) handleRegister(pk string, req protocol.Envelope) protocol.Envelope {
 	var r protocol.RegisterRequest
 	if err := req.Bind(&r); err != nil {
-		return protocol.ErrorResponse(req.ID, protocol.CodeInvalidRequest, "invalid register payload")
+		return protocol.ErrorResponseCoded(req.ID, protocol.CodeInvalidRequest, "invalid_register_payload", "invalid register payload", nil)
 	}
 	if strings.TrimSpace(r.WalletSKY) == "" {
-		return protocol.ErrorResponse(req.ID, protocol.CodeInvalidRequest, "wallet_sky is required")
+		return protocol.ErrorResponseCoded(req.ID, protocol.CodeInvalidRequest, "sky_wallet_required", "wallet_sky is required", nil)
 	}
 	// Collect the per-currency payout addresses: the fixed fields plus the dynamic
 	// Wallets map (which may carry arbitrary operator-added coins). A value in
@@ -128,11 +128,11 @@ func (s *Server) handleRegister(pk string, req protocol.Envelope) protocol.Envel
 	// to check (SKY/BTC/LTC). walletaddr.Validate accepts a custom coin it has no
 	// validator for, so a typo there is the operator/seller's responsibility.
 	if err := walletaddr.Validate("SKY", r.WalletSKY); err != nil {
-		return protocol.ErrorResponse(req.ID, protocol.CodeInvalidWallet, "invalid SKY wallet address")
+		return protocol.ErrorResponseCoded(req.ID, protocol.CodeInvalidWallet, "sky_wallet_invalid", "invalid SKY wallet address", nil)
 	}
 	for cur, addr := range payouts {
 		if err := walletaddr.Validate(cur, addr); err != nil {
-			return protocol.ErrorResponse(req.ID, protocol.CodeInvalidWallet, "invalid "+cur+" wallet address")
+			return protocol.ErrorResponseCoded(req.ID, protocol.CodeInvalidWallet, "payout_wallet_invalid", "invalid "+cur+" wallet address", map[string]string{"coin": cur})
 		}
 	}
 
@@ -145,7 +145,7 @@ func (s *Server) handleRegister(pk string, req protocol.Envelope) protocol.Envel
 			return s.internal(req.ID, "register.wallet", err)
 		}
 	}
-	return success(req.ID, protocol.MessageData{Message: "User registered successfully"})
+	return success(req.ID, protocol.MessageData{Message: "User registered successfully", MessageCode: "user_registered"})
 }
 
 // handleGetCurrencies returns the payment currencies this market accepts, i.e.
@@ -198,7 +198,7 @@ func (s *Server) handleGetProducts(req protocol.Envelope) protocol.Envelope {
 func (s *Server) handleCreateListing(pk string, req protocol.Envelope) protocol.Envelope {
 	var r protocol.CreateListingRequest
 	if err := req.Bind(&r); err != nil {
-		return protocol.ErrorResponse(req.ID, protocol.CodeInvalidRequest, "invalid listing payload")
+		return protocol.ErrorResponseCoded(req.ID, protocol.CodeInvalidRequest, "invalid_listing_payload", "invalid listing payload", nil)
 	}
 	// Default the sell coin to SKY when the client omits it (backward compatible).
 	sellCoin := strings.ToUpper(strings.TrimSpace(r.SellCoin))
@@ -206,10 +206,10 @@ func (s *Server) handleCreateListing(pk string, req protocol.Envelope) protocol.
 		sellCoin = "SKY"
 	}
 	if r.Amount <= 0 || r.Price <= 0 {
-		return protocol.ErrorResponse(req.ID, protocol.CodeInvalidRequest, "amount and price must be positive")
+		return protocol.ErrorResponseCoded(req.ID, protocol.CodeInvalidRequest, "amount_price_not_positive", "amount and price must be positive", nil)
 	}
 	if r.Amount > maxAmount || r.Price > maxPrice {
-		return protocol.ErrorResponse(req.ID, protocol.CodeInvalidRequest, "amount or price is too large")
+		return protocol.ErrorResponseCoded(req.ID, protocol.CodeInvalidRequest, "amount_price_too_large", "amount or price is too large", nil)
 	}
 	// Normalize the sell-coin amount to Skycoin-family on-chain precision (3 dp),
 	// the network's spendable precision, so the seller can deposit and the market
@@ -218,24 +218,26 @@ func (s *Server) handleCreateListing(pk string, req protocol.Envelope) protocol.
 	// positivity: a value below half a unit rounds to zero.
 	r.Amount = roundToDecimals(r.Amount, skyOnChainDecimals)
 	if r.Amount <= 0 {
-		return protocol.ErrorResponse(req.ID, protocol.CodeInvalidRequest, "amount is too small to represent")
+		return protocol.ErrorResponseCoded(req.ID, protocol.CodeInvalidRequest, "amount_too_small", "amount is too small to represent", nil)
 	}
 
 	// Enforce the operator's trade-size bounds (0 = unset).
 	if minTrade, err := s.db.GetMinTradeSKY(); err == nil && minTrade > 0 && r.Amount < minTrade {
-		return protocol.ErrorResponse(req.ID, protocol.CodeInvalidRequest,
-			fmt.Sprintf("amount is below the minimum trade size of %s", strconv.FormatFloat(minTrade, 'f', -1, 64)))
+		return protocol.ErrorResponseCoded(req.ID, protocol.CodeInvalidRequest, "amount_below_minimum",
+			fmt.Sprintf("amount is below the minimum trade size of %s", strconv.FormatFloat(minTrade, 'f', -1, 64)),
+			map[string]string{"minimum": strconv.FormatFloat(minTrade, 'f', -1, 64)})
 	}
 	if maxTrade, err := s.db.GetMaxTradeSKY(); err == nil && maxTrade > 0 && r.Amount > maxTrade {
-		return protocol.ErrorResponse(req.ID, protocol.CodeInvalidRequest,
-			fmt.Sprintf("amount is above the maximum trade size of %s", strconv.FormatFloat(maxTrade, 'f', -1, 64)))
+		return protocol.ErrorResponseCoded(req.ID, protocol.CodeInvalidRequest, "amount_above_maximum",
+			fmt.Sprintf("amount is above the maximum trade size of %s", strconv.FormatFloat(maxTrade, 'f', -1, 64)),
+			map[string]string{"maximum": strconv.FormatFloat(maxTrade, 'f', -1, 64)})
 	}
 
 	// The seller must be registered (wallet addresses on file).
 	if u, err := s.db.GetUser(pk); err != nil {
 		return s.internal(req.ID, "create_listing.get_user", err)
 	} else if u == nil {
-		return protocol.ErrorResponse(req.ID, protocol.CodeInvalidRequest, "register your wallets first")
+		return protocol.ErrorResponseCoded(req.ID, protocol.CodeInvalidRequest, "wallets_not_registered", "register your wallets first", nil)
 	}
 
 	// The chosen sell coin must be enabled at this market.
@@ -244,21 +246,21 @@ func (s *Server) handleCreateListing(pk string, req protocol.Envelope) protocol.
 		return s.internal(req.ID, "create_listing.sellcoin", err)
 	}
 	if !sellOK {
-		return protocol.ErrorResponse(req.ID, protocol.CodeCurrencyUnavailable, "sell coin not available at this market: "+sellCoin)
+		return protocol.ErrorResponseCoded(req.ID, protocol.CodeCurrencyUnavailable, "sell_coin_unavailable", "sell coin not available at this market: "+sellCoin, map[string]string{"coin": sellCoin})
 	}
 
 	// Resolve the payment currency. It can be an external explorer coin (BTC/LTC/…)
 	// or a fibercoin (incl. SKY) that the buyer pays peer-to-peer on its own chain.
 	payCur := strings.ToUpper(strings.TrimSpace(r.PaymentCurrency))
 	if payCur == sellCoin {
-		return protocol.ErrorResponse(req.ID, protocol.CodeInvalidRequest, "sell coin and payment currency must differ")
+		return protocol.ErrorResponseCoded(req.ID, protocol.CodeInvalidRequest, "coins_must_differ", "sell coin and payment currency must differ", nil)
 	}
 	payOK, err := s.db.PaymentAvailable(payCur)
 	if err != nil {
 		return s.internal(req.ID, "create_listing.currency", err)
 	}
 	if !payOK {
-		return protocol.ErrorResponse(req.ID, protocol.CodeCurrencyUnavailable, "payment currency not available at this market: "+payCur)
+		return protocol.ErrorResponseCoded(req.ID, protocol.CodeCurrencyUnavailable, "payment_currency_unavailable", "payment currency not available at this market: "+payCur, map[string]string{"coin": payCur})
 	}
 	// A fibercoin payment is a FIXED on-chain amount at 3-dp precision; an external
 	// coin uses 8-dp (and later a unique non-round amount). Normalize the price to
@@ -274,7 +276,7 @@ func (s *Server) handleCreateListing(pk string, req protocol.Envelope) protocol.
 	r.PaymentCurrency = payCur
 	r.Price = roundToDecimals(r.Price, payDec)
 	if r.Price <= 0 {
-		return protocol.ErrorResponse(req.ID, protocol.CodeInvalidRequest, "price is too small to represent")
+		return protocol.ErrorResponseCoded(req.ID, protocol.CodeInvalidRequest, "price_too_small", "price is too small to represent", nil)
 	}
 
 	// The seller must have a payout address for the payment coin, or the buyer's
@@ -283,8 +285,8 @@ func (s *Server) handleCreateListing(pk string, req protocol.Envelope) protocol.
 	if payout, err := s.db.GetUserWallet(pk, payCur); err != nil {
 		return s.internal(req.ID, "create_listing.payout", err)
 	} else if strings.TrimSpace(payout) == "" {
-		return protocol.ErrorResponse(req.ID, protocol.CodeInvalidRequest,
-			"add a "+payCur+" payout address in Settings before selling for "+payCur)
+		return protocol.ErrorResponseCoded(req.ID, protocol.CodeInvalidRequest, "payout_address_missing",
+			"add a "+payCur+" payout address in Settings before selling for "+payCur, map[string]string{"coin": payCur})
 	}
 
 	// The deposit target is the escrow wallet of the chosen sell coin.
@@ -293,7 +295,7 @@ func (s *Server) handleCreateListing(pk string, req protocol.Envelope) protocol.
 		return s.internal(req.ID, "create_listing.wallet", err)
 	}
 	if marketWallet == "" {
-		return protocol.ErrorResponse(req.ID, protocol.CodeInternalError, "escrow wallet not configured for "+sellCoin)
+		return protocol.ErrorResponseCoded(req.ID, protocol.CodeInternalError, "escrow_wallet_missing", "escrow wallet not configured for "+sellCoin, map[string]string{"coin": sellCoin})
 	}
 
 	expiry := s.listingExpiry()
@@ -311,8 +313,8 @@ func (s *Server) handleCreateListing(pk string, req protocol.Envelope) protocol.
 		return s.internal(req.ID, "create_listing.pending_check", err)
 	}
 	if pending {
-		return protocol.ErrorResponse(req.ID, protocol.CodeInvalidRequest,
-			"you already have a pending listing; complete, cancel, or wait for it to expire before creating another")
+		return protocol.ErrorResponseCoded(req.ID, protocol.CodeInvalidRequest, "listing_pending_exists",
+			"you already have a pending listing; complete, cancel, or wait for it to expire before creating another", nil)
 	}
 
 	// The market commission (in the sell coin) is paid by the seller on top of the
@@ -356,7 +358,7 @@ func (s *Server) handleCreateListing(pk string, req protocol.Envelope) protocol.
 func (s *Server) handleBuyProduct(pk string, req protocol.Envelope) protocol.Envelope {
 	var r protocol.BuyProductRequest
 	if err := req.Bind(&r); err != nil || r.ProductID == "" {
-		return protocol.ErrorResponse(req.ID, protocol.CodeInvalidRequest, "invalid buy payload")
+		return protocol.ErrorResponseCoded(req.ID, protocol.CodeInvalidRequest, "invalid_buy_payload", "invalid buy payload", nil)
 	}
 
 	banned, err := s.db.UserBanned(pk)
@@ -364,14 +366,14 @@ func (s *Server) handleBuyProduct(pk string, req protocol.Envelope) protocol.Env
 		return s.internal(req.ID, "buy.ban_check", err)
 	}
 	if banned {
-		return protocol.ErrorResponse(req.ID, protocol.CodeUserBanned, "you are temporarily banned from buying")
+		return protocol.ErrorResponseCoded(req.ID, protocol.CodeUserBanned, "buyer_banned", "you are temporarily banned from buying", nil)
 	}
 
 	// The buyer must be registered so we can deliver SKY to them later.
 	if u, err := s.db.GetUser(pk); err != nil {
 		return s.internal(req.ID, "buy.get_user", err)
 	} else if u == nil {
-		return protocol.ErrorResponse(req.ID, protocol.CodeInvalidRequest, "register your wallets first")
+		return protocol.ErrorResponseCoded(req.ID, protocol.CodeInvalidRequest, "wallets_not_registered", "register your wallets first", nil)
 	}
 
 	product, err := s.db.GetProduct(r.ProductID)
@@ -379,10 +381,10 @@ func (s *Server) handleBuyProduct(pk string, req protocol.Envelope) protocol.Env
 		return s.internal(req.ID, "buy.get_product", err)
 	}
 	if product == nil {
-		return protocol.ErrorResponse(req.ID, protocol.CodeProductNotFound, "product not found")
+		return protocol.ErrorResponseCoded(req.ID, protocol.CodeProductNotFound, "product_not_found", "product not found", nil)
 	}
 	if product.Status != "active" {
-		return protocol.ErrorResponse(req.ID, protocol.CodeProductUnavailable, "this product is no longer available")
+		return protocol.ErrorResponseCoded(req.ID, protocol.CodeProductUnavailable, "product_unavailable", "this product is no longer available", nil)
 	}
 
 	// A buyer who has canceled (or let expire) at least buy_cancel_limit orders
@@ -392,7 +394,7 @@ func (s *Server) handleBuyProduct(pk string, req protocol.Envelope) protocol.Env
 		return s.internal(req.ID, "buy.block_check", err)
 	}
 	if blocked {
-		return protocol.ErrorResponse(req.ID, protocol.CodeBuyerBlocked, "you can no longer buy this product")
+		return protocol.ErrorResponseCoded(req.ID, protocol.CodeBuyerBlocked, "buyer_blocked", "you can no longer buy this product", nil)
 	}
 
 	// Resolve the seller's wallet for the product's payment currency.
@@ -401,13 +403,13 @@ func (s *Server) handleBuyProduct(pk string, req protocol.Envelope) protocol.Env
 		return s.internal(req.ID, "buy.seller_wallet", err)
 	}
 	if sellerWallet == "" {
-		return protocol.ErrorResponse(req.ID, protocol.CodeInternalError, "seller wallet not configured")
+		return protocol.ErrorResponseCoded(req.ID, protocol.CodeInternalError, "seller_wallet_missing", "seller wallet not configured", nil)
 	}
 
 	// Freeze first: this atomically moves active->frozen and rejects a racing
 	// second buyer (design §5 product freeze).
 	if err := s.db.FreezeProduct(product.ID, pk); err != nil {
-		return protocol.ErrorResponse(req.ID, protocol.CodeProductUnavailable, "this product is no longer available")
+		return protocol.ErrorResponseCoded(req.ID, protocol.CodeProductUnavailable, "product_unavailable", "this product is no longer available", nil)
 	}
 
 	// Determine the exact amount the buyer must pay. For a FIBERCOIN payment the
@@ -437,8 +439,8 @@ func (s *Server) handleBuyProduct(pk string, req protocol.Envelope) protocol.Env
 		if dup {
 			s.allocMu.Unlock()
 			s.unfreeze(product.ID)
-			return protocol.ErrorResponse(req.ID, protocol.CodeInvalidRequest,
-				"you already have an identical pending payment to this seller; complete it first")
+			return protocol.ErrorResponseCoded(req.ID, protocol.CodeInvalidRequest, "payment_pending_duplicate",
+				"you already have an identical pending payment to this seller; complete it first", nil)
 		}
 	} else {
 		expected, err = allocUniqueAmount(product.Price, paymentDecimals, func(a float64) (bool, error) {
@@ -492,7 +494,7 @@ func (s *Server) handleBuyProduct(pk string, req protocol.Envelope) protocol.Env
 func (s *Server) handleCancelListing(pk string, req protocol.Envelope) protocol.Envelope {
 	var r protocol.CancelListingRequest
 	if err := req.Bind(&r); err != nil || r.ListingID == "" {
-		return protocol.ErrorResponse(req.ID, protocol.CodeInvalidRequest, "invalid cancel payload")
+		return protocol.ErrorResponseCoded(req.ID, protocol.CodeInvalidRequest, "invalid_cancel_payload", "invalid cancel payload", nil)
 	}
 
 	listing, err := s.db.GetPendingListing(r.ListingID)
@@ -501,7 +503,7 @@ func (s *Server) handleCancelListing(pk string, req protocol.Envelope) protocol.
 	}
 	// Treat "not yours" the same as "not found" so listing IDs aren't probeable.
 	if listing == nil || listing.SellerPubKey != pk {
-		return protocol.ErrorResponse(req.ID, protocol.CodeListingNotFound, "listing not found")
+		return protocol.ErrorResponseCoded(req.ID, protocol.CodeListingNotFound, "listing_not_found", "listing not found", nil)
 	}
 
 	switch listing.Status {
@@ -511,7 +513,7 @@ func (s *Server) handleCancelListing(pk string, req protocol.Envelope) protocol.
 		if err := s.db.UpdatePendingListingStatus(listing.ID, "canceled", ""); err != nil {
 			return s.internal(req.ID, "cancel.update", err)
 		}
-		return success(req.ID, protocol.MessageData{Message: "Listing canceled."})
+		return success(req.ID, protocol.MessageData{Message: "Listing canceled.", MessageCode: "listing_canceled"})
 
 	case "confirmed":
 		// The deposit settled and became a product. It can only be canceled
@@ -522,7 +524,7 @@ func (s *Server) handleCancelListing(pk string, req protocol.Envelope) protocol.
 			return s.internal(req.ID, "cancel.get_product", err)
 		}
 		if product != nil && product.Status != "active" {
-			return protocol.ErrorResponse(req.ID, protocol.CodeProductUnavailable, "a buyer has already selected this offer; it can no longer be canceled")
+			return protocol.ErrorResponseCoded(req.ID, protocol.CodeProductUnavailable, "offer_already_selected", "a buyer has already selected this offer; it can no longer be canceled", nil)
 		}
 		if product != nil {
 			if err := s.db.MarkProductCancelled(product.ID); err != nil {
@@ -532,10 +534,10 @@ func (s *Server) handleCancelListing(pk string, req protocol.Envelope) protocol.
 		if err := s.db.UpdatePendingListingStatus(listing.ID, "canceled", listing.TxHash); err != nil {
 			return s.internal(req.ID, "cancel.update", err)
 		}
-		return success(req.ID, protocol.MessageData{Message: "Offer canceled. Your SKY will be returned shortly."})
+		return success(req.ID, protocol.MessageData{Message: "Offer canceled. Your SKY will be returned shortly.", MessageCode: "offer_canceled"})
 
 	default:
-		return protocol.ErrorResponse(req.ID, protocol.CodeInvalidRequest, "listing can no longer be canceled")
+		return protocol.ErrorResponseCoded(req.ID, protocol.CodeInvalidRequest, "listing_not_cancelable", "listing can no longer be canceled", nil)
 	}
 }
 
@@ -545,7 +547,7 @@ func (s *Server) handleCancelListing(pk string, req protocol.Envelope) protocol.
 func (s *Server) handleCancelOrder(pk string, req protocol.Envelope) protocol.Envelope {
 	var r protocol.CancelOrderRequest
 	if err := req.Bind(&r); err != nil || r.OrderID == "" {
-		return protocol.ErrorResponse(req.ID, protocol.CodeInvalidRequest, "invalid cancel payload")
+		return protocol.ErrorResponseCoded(req.ID, protocol.CodeInvalidRequest, "invalid_cancel_payload", "invalid cancel payload", nil)
 	}
 
 	order, err := s.db.GetOrder(r.OrderID)
@@ -554,12 +556,12 @@ func (s *Server) handleCancelOrder(pk string, req protocol.Envelope) protocol.En
 	}
 	// Only the buyer on the order may cancel it; hide others as not-found.
 	if order == nil || order.BuyerPubKey != pk {
-		return protocol.ErrorResponse(req.ID, protocol.CodeOrderNotFound, "order not found")
+		return protocol.ErrorResponseCoded(req.ID, protocol.CodeOrderNotFound, "order_not_found", "order not found", nil)
 	}
 	// Only cancelable before payment is observed. Once paid/confirmed the
 	// payment is in flight and the trade must settle.
 	if order.Status != "pending_payment" {
-		return protocol.ErrorResponse(req.ID, protocol.CodeInvalidRequest, "this order can no longer be canceled")
+		return protocol.ErrorResponseCoded(req.ID, protocol.CodeInvalidRequest, "order_not_cancelable", "this order can no longer be canceled", nil)
 	}
 
 	if err := s.db.MarkOrderCanceled(order.ID); err != nil {
@@ -577,16 +579,22 @@ func (s *Server) handleCancelOrder(pk string, req protocol.Envelope) protocol.En
 	// Tell the buyer where they stand against the per-product cancel limit.
 	limit := s.db.GetBuyCancelLimit()
 	msg := "Order canceled."
+	msgCode := "order_canceled"
+	var msgParams map[string]string
 	if n, err := s.db.CountBuyerProductCancels(order.BuyerPubKey, order.ProductID); err == nil {
 		if n >= limit {
 			msg = "Order canceled. You can no longer buy this product (cancellation limit reached)."
+			msgCode = "order_canceled_blocked"
 		} else if remaining := limit - n; remaining == 1 {
 			msg = "Order canceled. You can buy this product one more time before you're blocked from it."
+			msgCode = "order_canceled_one_more"
 		} else {
 			msg = fmt.Sprintf("Order canceled. You can buy this product %d more times before you're blocked from it.", remaining)
+			msgCode = "order_canceled_n_more"
+			msgParams = map[string]string{"remaining": strconv.Itoa(remaining)}
 		}
 	}
-	return success(req.ID, protocol.MessageData{Message: msg})
+	return success(req.ID, protocol.MessageData{Message: msg, MessageCode: msgCode, Params: msgParams})
 }
 
 // handleGetOrders returns the caller's buy and sell orders.
@@ -665,7 +673,7 @@ func (s *Server) handleGetListings(pk string, req protocol.Envelope) protocol.En
 func (s *Server) handleGetOrderStatus(pk string, req protocol.Envelope) protocol.Envelope {
 	var r protocol.GetOrderStatusRequest
 	if err := req.Bind(&r); err != nil || r.OrderID == "" {
-		return protocol.ErrorResponse(req.ID, protocol.CodeInvalidRequest, "invalid order-status payload")
+		return protocol.ErrorResponseCoded(req.ID, protocol.CodeInvalidRequest, "invalid_order_status_payload", "invalid order-status payload", nil)
 	}
 	order, err := s.db.GetOrder(r.OrderID)
 	if err != nil {
@@ -673,7 +681,7 @@ func (s *Server) handleGetOrderStatus(pk string, req protocol.Envelope) protocol
 	}
 	// Only the buyer on the order may query it; hide others as not-found.
 	if order == nil || order.BuyerPubKey != pk {
-		return protocol.ErrorResponse(req.ID, protocol.CodeOrderNotFound, "order not found")
+		return protocol.ErrorResponseCoded(req.ID, protocol.CodeOrderNotFound, "order_not_found", "order not found", nil)
 	}
 
 	requiredConfs := jobs.RequiredConfirmations

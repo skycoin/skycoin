@@ -4,7 +4,6 @@ go 1.27.4
 
 require (
 	github.com/0magnet/bbolt v1.5.1-0.20261004204806-45fff0d5382d
-	github.com/0magnet/coloredcobra v1.0.3
 	github.com/a-h/templ v0.3.1118
 	github.com/andreyvit/diff v0.0.0-20170406064948-c7f18ee00883
 	github.com/bitfield/script v0.25.2
@@ -17,6 +16,7 @@ require (
 	github.com/google/gousb v1.1.3
 	github.com/google/uuid v1.6.0
 	github.com/gopherjs/gopherjs v1.21.0
+	github.com/ivanpirog/coloredcobra v1.0.2-0.20261108023330-9f19e1d2ab67
 	github.com/klauspost/compress v1.20.5
 	github.com/mgutz/ansi v0.0.0-20200706080929-d51e80ef957d
 	github.com/pelletier/go-toml/v2 v2.4.3

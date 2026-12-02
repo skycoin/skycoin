@@ -6,7 +6,7 @@ package main
 import (
 	"log"
 
-	cc "github.com/0magnet/coloredcobra"
+	cc "github.com/ivanpirog/coloredcobra"
 	"github.com/spf13/cobra"
 
 	"github.com/skycoin/skycoin/cmd/monitor-peers/commands"

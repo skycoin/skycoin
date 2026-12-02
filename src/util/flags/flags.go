@@ -2,7 +2,7 @@
 package flags
 
 import (
-	cc "github.com/0magnet/coloredcobra"
+	cc "github.com/ivanpirog/coloredcobra"
 	"github.com/spf13/cobra"
 )
 

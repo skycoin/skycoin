@@ -15,7 +15,7 @@ require (
 	github.com/google/go-cmp v0.7.0
 	github.com/google/gousb v1.1.3
 	github.com/google/uuid v1.6.0
-	github.com/gopherjs/gopherjs v1.21.0
+	github.com/gopherjs/gopherjs v1.21.1
 	github.com/ivanpirog/coloredcobra v1.0.2-0.20261108023330-9f19e1d2ab67
 	github.com/klauspost/compress v1.20.5
 	github.com/mgutz/ansi v0.0.0-20200706080929-d51e80ef957d
@@ -32,7 +32,7 @@ require (
 	golang.org/x/crypto v0.59.0
 	golang.org/x/term v0.48.0
 	golang.org/x/time v0.16.0
-	modernc.org/sqlite v1.63.0
+	modernc.org/sqlite v1.64.0
 )
 
 require (

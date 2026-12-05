@@ -81,9 +81,16 @@
 //	netbsd	amd64   3.54.1
 //	openbsd	amd64   3.54.1
 //	openbsd	arm64   3.54.1
-//	windows	386     3.54.1
+//	windows	386     3.54.1  deprecated, see below
 //	windows	amd64   3.54.1
 //	windows	arm64   3.54.1
+//
+// windows/386 is deprecated. It stays supported until 2027-01-12, when support
+// for Windows 10 Enterprise LTSC 2021 ends, and a release after that date drops
+// it. Go itself still supports windows/386, so building for it will then fail in
+// this package, not in Go; a program that must keep building for it can stay on
+// the last release that supports it. linux/386, freebsd/386 and the 32-bit ARM
+// targets are not affected.
 //
 // # Benchmarks
 //

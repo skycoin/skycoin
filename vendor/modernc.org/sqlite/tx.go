@@ -80,7 +80,7 @@ func (t *tx) Rollback() (err error) {
 // is done by then: a BEGIN that took effect must reach database/sql as a
 // transaction, which it then rolls back for the done context.
 func (t *tx) exec(ctx context.Context, sql string) (err error) {
-	s, err := t.c.newStmtContext(ctx, sql)
+	s, err := t.c.newStmtContext(ctx, sql, 0)
 	if err != nil {
 		return err
 	}

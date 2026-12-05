@@ -68,6 +68,14 @@ type conn struct {
 	// byte-for-byte so existing callers parsing error strings are
 	// unaffected. See #230.
 	errorRcMode bool
+
+	// stmts are the statements prepareV3 made and finalize has not
+	// finalized yet, for Close, the newest last. Only the driver's own: a
+	// virtual table such as FTS5 keeps statements of its own on the handle
+	// and finalizes them itself when sqlite3_close_v2 disconnects it. A
+	// connection has few statements open at a time and finalizes the newest
+	// most often, so finalize searches from the end.
+	stmts []uintptr
 }
 
 func newConn(dsn string) (*conn, error) {
@@ -398,7 +406,7 @@ func (c *conn) ColumnInfo(query string) (_ []ColumnInfo, err error) {
 	defer c.free(p)
 
 	psql := p
-	pstmt, err := c.prepareV2(&psql)
+	pstmt, err := c.prepareV3(&psql, 0)
 	if err != nil {
 		return nil, err
 	}
@@ -550,7 +558,10 @@ type cBinding struct {
 	idx int32
 }
 
-func (c *conn) bind(pstmt uintptr, n int, args []driver.NamedValue) (allocs []cBinding, err error) {
+// bind binds args to the n parameters of pstmt and returns the C buffers it
+// allocated, appended to buf[:0]. On error it frees them and returns nil.
+func (c *conn) bind(pstmt uintptr, n int, args []driver.NamedValue, buf []cBinding) (allocs []cBinding, err error) {
+	allocs = buf[:0]
 	defer func() {
 		if err == nil {
 			return
@@ -833,6 +844,15 @@ func (c *conn) bindParameterCount(pstmt uintptr) (_ int, err error) {
 //
 //	int sqlite3_finalize(sqlite3_stmt *pStmt);
 func (c *conn) finalize(pstmt uintptr) error {
+	for i := len(c.stmts) - 1; i >= 0; i-- {
+		if c.stmts[i] == pstmt {
+			last := len(c.stmts) - 1
+			c.stmts[i] = c.stmts[last]
+			c.stmts = c.stmts[:last]
+			break
+		}
+	}
+
 	if rc := sqlite3.Xsqlite3_finalize(c.tls, pstmt); rc != sqlite3.SQLITE_OK {
 		return c.errstr(rc)
 	}
@@ -842,14 +862,17 @@ func (c *conn) finalize(pstmt uintptr) error {
 
 // C documentation
 //
-//	int sqlite3_prepare_v2(
+//	int sqlite3_prepare_v3(
 //	sqlite3 *db,            /* Database handle */
 //	const char *zSql,       /* SQL statement, UTF-8 encoded */
 //	int nByte,              /* Maximum length of zSql in bytes. */
+//	unsigned int prepFlags, /* Zero or more SQLITE_PREPARE_ flags */
 //	sqlite3_stmt **ppStmt,  /* OUT: Statement handle */
 //	const char **pzTail     /* OUT: Pointer to unused portion of zSql */
 //	);
-func (c *conn) prepareV2(zSQL *uintptr) (pstmt uintptr, err error) {
+//
+// With prepFlags 0 it is sqlite3_prepare_v2.
+func (c *conn) prepareV3(zSQL *uintptr, prepFlags uint32) (pstmt uintptr, err error) {
 	var ppstmt, pptail uintptr
 
 	defer func() {
@@ -867,11 +890,15 @@ func (c *conn) prepareV2(zSQL *uintptr) (pstmt uintptr, err error) {
 
 	for {
 		// https://gitlab.com/cznic/sqlite/-/issues/236
-		// trc("Xsqlite3_prepare_v2(`%s`)", libc.GoString(*zSQL))
-		switch rc := sqlite3.Xsqlite3_prepare_v2(c.tls, c.db, *zSQL, -1, ppstmt, pptail); rc {
+		// trc("Xsqlite3_prepare_v3(`%s`, %#x)", libc.GoString(*zSQL), prepFlags)
+		switch rc := sqlite3.Xsqlite3_prepare_v3(c.tls, c.db, *zSQL, -1, prepFlags, ppstmt, pptail); rc {
 		case sqlite3.SQLITE_OK:
 			*zSQL = *(*uintptr)(unsafe.Pointer(pptail))
-			return *(*uintptr)(unsafe.Pointer(ppstmt)), nil
+			pstmt = *(*uintptr)(unsafe.Pointer(ppstmt))
+			if pstmt != 0 {
+				c.stmts = append(c.stmts, pstmt)
+			}
+			return pstmt, nil
 		case sqliteLockedSharedcache:
 			if err := c.retry(0); err != nil {
 				return 0, err
@@ -1082,6 +1109,17 @@ func (c *conn) begin(ctx context.Context, opts driver.TxOptions) (t driver.Tx, e
 // Because the sql package maintains a free pool of connections and only calls
 // Close when there's a surplus of idle connections, it shouldn't be necessary
 // for drivers to do their own connection caching.
+//
+// The statements the driver prepared on the connection and that are still
+// open are finalized first. With one of them left, sqlite3_close_v2 would
+// keep the whole database, its file descriptors and its transaction alive
+// until that statement is finalized, which nothing can do once the connection
+// is gone. database/sql closes its statements before it closes a connection;
+// this is for the driver used directly. A stmt or rows of the connection
+// closed afterwards does nothing, and one used afterwards returns
+// driver.ErrBadConn. Statements on the handle that the driver did not prepare
+// are not touched: a virtual table such as FTS5 owns some and finalizes them
+// itself when close_v2 disconnects it.
 func (c *conn) Close() (err error) {
 	if dmesgs {
 		defer func() {
@@ -1093,6 +1131,11 @@ func (c *conn) Close() (err error) {
 	defer c.Unlock()
 
 	if c.db != 0 {
+		for _, pstmt := range c.stmts {
+			sqlite3.Xsqlite3_finalize(c.tls, pstmt)
+		}
+		c.stmts = nil
+
 		unregisterAuthorizer(c.db)
 		unregisterHooks(c.db)
 		cancellationFlags.Delete(c.db)
@@ -1111,6 +1154,11 @@ func (c *conn) Close() (err error) {
 	}
 	return nil
 }
+
+// closed reports whether Close has released the database handle. The
+// statements prepared on it were finalized then, so the pstmt of a stmt or rows
+// of this connection must not be touched any more.
+func (c *conn) closed() bool { return c.db == 0 }
 
 // C documentation
 //
@@ -1236,7 +1284,9 @@ func (c *conn) Exec(query string, args []driver.Value) (dr driver.Result, err er
 }
 
 func (c *conn) exec(ctx context.Context, query string, args []driver.NamedValue) (r driver.Result, err error) {
-	s, err := c.prepare(ctx, query)
+	// Not c.prepare: this statement is finalized before exec returns, so it
+	// is prepared without SQLITE_PREPARE_PERSISTENT.
+	s, err := c.newStmtContext(ctx, query, 0)
 	if err != nil {
 		return nil, err
 	}
@@ -1247,7 +1297,7 @@ func (c *conn) exec(ctx context.Context, query string, args []driver.NamedValue)
 		}
 	}()
 
-	return s.(*stmt).exec(ctx, args)
+	return s.exec(ctx, args)
 }
 
 // Prepare returns a prepared statement, bound to this connection.
@@ -1260,15 +1310,25 @@ func (c *conn) Prepare(query string) (ds driver.Stmt, err error) {
 	return c.prepare(context.Background(), query)
 }
 
+// prepare prepares query as the statement Prepare and PrepareContext return,
+// which database/sql keeps for reuse (*sql.Stmt), with
+// SQLITE_PREPARE_PERSISTENT. Without the flag SQLite allocates the statement
+// from the connection's lookaside memory, as for a statement finalized soon
+// after it runs, and the statement holds those slots until it is finalized: a
+// few dozen open ones fill the lookaside, and every small allocation of the
+// statements the connection runs then goes to malloc. With the flag the
+// statement takes no lookaside. The statements exec, query, tx.exec and
+// ColumnInfo prepare are finalized as soon as they have run, and are prepared
+// without it.
 func (c *conn) prepare(ctx context.Context, query string) (s driver.Stmt, err error) {
-	return c.newStmtContext(ctx, query)
+	return c.newStmtContext(ctx, query, sqlite3.SQLITE_PREPARE_PERSISTENT)
 }
 
 // newStmtContext is newStmt for a call with a context: preparing a statement
 // can wait for a shared-cache lock, or for a lock under busy_timeout, and
 // either wait ends early, with ctx.Err(), once ctx is done. Only the waits
 // watch ctx, see retry and busyHandler.
-func (c *conn) newStmtContext(ctx context.Context, query string) (*stmt, error) {
+func (c *conn) newStmtContext(ctx context.Context, query string, prepFlags uint32) (*stmt, error) {
 	if ctx != nil {
 		select {
 		case <-ctx.Done():
@@ -1284,7 +1344,7 @@ func (c *conn) newStmtContext(ctx context.Context, query string) (*stmt, error) 
 	if ctx != nil && ctx.Done() != nil {
 		c.ensureBusyHandler()
 	}
-	s, err := newStmt(c, query)
+	s, err := newStmt(c, query, prepFlags)
 	if err != nil && ctx != nil && ctx.Err() != nil {
 		// A wait for a lock that the context ended, see busyHandler, or any
 		// other failure once the context is done: report the context
@@ -1339,8 +1399,9 @@ func (c *conn) Query(query string, args []driver.Value) (dr driver.Rows, err err
 
 func (c *conn) query(ctx context.Context, query string, args []driver.NamedValue) (r driver.Rows, err error) {
 	// Use newStmtContext directly. c.prepare wraps this, but we need the concrete *stmt type
-	// to manipulate the handle ownership below.
-	s, err := c.newStmtContext(ctx, query)
+	// to manipulate the handle ownership below, and the statement is finalized
+	// when its rows close, so it is prepared without SQLITE_PREPARE_PERSISTENT.
+	s, err := c.newStmtContext(ctx, query, 0)
 	if err != nil {
 		return nil, err
 	}

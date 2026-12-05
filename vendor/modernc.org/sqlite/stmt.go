@@ -18,9 +18,19 @@ type stmt struct {
 	c     *conn
 	psql  uintptr
 	pstmt uintptr // The cached SQLite statement handle
+
+	// bindBuf is reused by exec for the bindings of s.pstmt it must free
+	// after each step.
+	bindBuf []cBinding
 }
 
-func newStmt(c *conn, sql string) (*stmt, error) {
+// isDone reports whether the watcher of a call's context saw it end.
+func isDone(done *int32) bool { return done != nil && atomic.LoadInt32(done) != 0 }
+
+// newStmt prepares sql with the sqlite3_prepare_v3 flags prepFlags. A script's
+// statements, prepared again one at a time as it runs, are prepared without
+// them.
+func newStmt(c *conn, sql string, prepFlags uint32) (*stmt, error) {
 	p, err := libc.CString(sql)
 	if err != nil {
 		return nil, err
@@ -28,9 +38,9 @@ func newStmt(c *conn, sql string) (*stmt, error) {
 	s := &stmt{c: c, psql: p}
 
 	// Attempt to prepare the statement immediately
-	// We make a copy of the pointer because prepareV2 advances it
+	// We make a copy of the pointer because prepareV3 advances it
 	psql := p
-	pstmt, err := c.prepareV2(&psql)
+	pstmt, err := c.prepareV3(&psql, prepFlags)
 	if err != nil {
 		c.free(p)
 		return nil, err
@@ -63,12 +73,18 @@ func newStmt(c *conn, sql string) (*stmt, error) {
 // As of Go 1.1, a Stmt will not be closed if it's in use by any queries.
 func (s *stmt) Close() (err error) {
 	if s.pstmt != 0 {
-		if e := s.c.finalize(s.pstmt); e != nil {
-			err = e
+		// After the connection is closed the statement is finalized
+		// already, see conn.Close.
+		if !s.c.closed() {
+			if e := s.c.finalize(s.pstmt); e != nil {
+				err = e
+			}
 		}
 		s.pstmt = 0
 	}
 	if s.psql != 0 {
+		// Also after conn.Close: free does not need the TLS of the
+		// connection.
 		s.c.free(s.psql)
 		s.psql = 0
 	}
@@ -93,8 +109,12 @@ func toNamedValues(vals []driver.Value) (r []driver.NamedValue) {
 }
 
 func (s *stmt) exec(ctx context.Context, args []driver.NamedValue) (r driver.Result, err error) {
+	if s.c.closed() {
+		return nil, driver.ErrBadConn
+	}
+
 	var pstmt uintptr
-	var done int32
+	var done *int32 // Non-nil only when ctx can end.
 	if ctx != nil {
 		if ctxDone := ctx.Done(); ctxDone != nil {
 			select {
@@ -102,14 +122,15 @@ func (s *stmt) exec(ctx context.Context, args []driver.NamedValue) (r driver.Res
 				return nil, ctx.Err()
 			default:
 			}
-			defer interruptOnDone(ctx, s.c, &done)()
+			done = new(int32)
+			defer interruptOnDone(ctx, s.c, done)()
 		}
 	}
 
 	defer func() {
 		// done: the watcher goroutine saw the context end; canceled: so did
 		// busyHandler, ending a wait for a lock, perhaps before the watcher ran
-		if ctx != nil && ctx.Done() != nil && (atomic.LoadInt32(&done) != 0 || s.c.canceled.Load() != 0) {
+		if ctx != nil && ctx.Done() != nil && (isDone(done) || s.c.canceled.Load() != 0) {
 			r, err = nil, ctx.Err()
 		}
 		if pstmt != 0 {
@@ -134,7 +155,7 @@ func (s *stmt) exec(ctx context.Context, args []driver.NamedValue) (r driver.Res
 				return err
 			}
 			if n != 0 {
-				allocs, err = s.c.bind(s.pstmt, n, args)
+				allocs, err = s.c.bind(s.pstmt, n, args, s.bindBuf[:0])
 				if err != nil {
 					return err
 				}
@@ -159,7 +180,7 @@ func (s *stmt) exec(ctx context.Context, args []driver.NamedValue) (r driver.Res
 				// semantics. Required for DML RETURNING correctness;
 				// also drains SELECT results if passed to Exec.
 				for rc&0xff == sqlite3.SQLITE_ROW {
-					if atomic.LoadInt32(&done) != 0 {
+					if isDone(done) {
 						return ctx.Err()
 					}
 					rc, err = s.c.step(s.pstmt)
@@ -186,12 +207,13 @@ func (s *stmt) exec(ctx context.Context, args []driver.NamedValue) (r driver.Res
 		if clearErr := s.c.clearBindings(s.pstmt, allocs); clearErr != nil && err == nil {
 			err = clearErr
 		}
+		s.bindBuf = allocs[:0]
 		return r, err
 	}
 
 	// FALLBACK PATH: Multi-statement script
-	for psql := s.psql; *(*byte)(unsafe.Pointer(psql)) != 0 && atomic.LoadInt32(&done) == 0; {
-		if pstmt, err = s.c.prepareV2(&psql); err != nil {
+	for psql := s.psql; *(*byte)(unsafe.Pointer(psql)) != 0 && !isDone(done); {
+		if pstmt, err = s.c.prepareV3(&psql, 0); err != nil {
 			return nil, err
 		}
 
@@ -205,7 +227,7 @@ func (s *stmt) exec(ctx context.Context, args []driver.NamedValue) (r driver.Res
 			}
 
 			if n != 0 {
-				allocs, err := s.c.bind(pstmt, n, args)
+				allocs, err := s.c.bind(pstmt, n, args, nil)
 				if err != nil {
 					return err
 				}
@@ -228,7 +250,7 @@ func (s *stmt) exec(ctx context.Context, args []driver.NamedValue) (r driver.Res
 				// semantics. Required for DML RETURNING correctness;
 				// also drains SELECT results if passed to Exec.
 				for rc&0xff == sqlite3.SQLITE_ROW {
-					if atomic.LoadInt32(&done) != 0 {
+					if isDone(done) {
 						return ctx.Err()
 					}
 					rc, err = s.c.step(pstmt)
@@ -286,8 +308,12 @@ func (s *stmt) Query(args []driver.Value) (driver.Rows, error) { //TODO StmtQuer
 }
 
 func (s *stmt) query(ctx context.Context, args []driver.NamedValue) (r driver.Rows, err error) {
+	if s.c.closed() {
+		return nil, driver.ErrBadConn
+	}
+
 	var pstmt uintptr
-	var done int32
+	var done *int32 // Non-nil only when ctx can end.
 	if ctx != nil {
 		if ctxDone := ctx.Done(); ctxDone != nil {
 			select {
@@ -295,14 +321,15 @@ func (s *stmt) query(ctx context.Context, args []driver.NamedValue) (r driver.Ro
 				return nil, ctx.Err()
 			default:
 			}
-			defer interruptOnDone(ctx, s.c, &done)()
+			done = new(int32)
+			defer interruptOnDone(ctx, s.c, done)()
 		}
 	}
 
 	defer func() {
 		// done: the watcher goroutine saw the context end; canceled: so did
 		// busyHandler, ending a wait for a lock, perhaps before the watcher ran
-		if ctx != nil && ctx.Done() != nil && (atomic.LoadInt32(&done) != 0 || s.c.canceled.Load() != 0) {
+		if ctx != nil && ctx.Done() != nil && (isDone(done) || s.c.canceled.Load() != 0) {
 			if r != nil {
 				r.Close()
 			}
@@ -333,7 +360,7 @@ func (s *stmt) query(ctx context.Context, args []driver.NamedValue) (r driver.Ro
 			return nil, err
 		}
 		if n != 0 {
-			if allocs, err = s.c.bind(s.pstmt, n, args); err != nil {
+			if allocs, err = s.c.bind(s.pstmt, n, args, nil); err != nil {
 				return nil, err
 			}
 		}
@@ -387,8 +414,8 @@ func (s *stmt) query(ctx context.Context, args []driver.NamedValue) (r driver.Ro
 	}
 
 	// FALLBACK PATH: Multi-statement script
-	for psql := s.psql; *(*byte)(unsafe.Pointer(psql)) != 0 && atomic.LoadInt32(&done) == 0; {
-		if pstmt, err = s.c.prepareV2(&psql); err != nil {
+	for psql := s.psql; *(*byte)(unsafe.Pointer(psql)) != 0 && !isDone(done); {
+		if pstmt, err = s.c.prepareV3(&psql, 0); err != nil {
 			if r != nil {
 				r.Close()
 			}
@@ -409,7 +436,7 @@ func (s *stmt) query(ctx context.Context, args []driver.NamedValue) (r driver.Ro
 			}
 
 			if n != 0 {
-				if allocs, err = s.c.bind(pstmt, n, args); err != nil {
+				if allocs, err = s.c.bind(pstmt, n, args, nil); err != nil {
 					return err
 				}
 			}

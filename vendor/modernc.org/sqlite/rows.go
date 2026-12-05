@@ -98,16 +98,24 @@ func (r *rows) Close() (err error) {
 	r.allocs = nil
 	r.c.freeAllocs(allocs)
 
+	// A second Close does nothing, and neither does one after the
+	// connection was closed, which finalized the statement already.
+	pstmt := r.pstmt
+	r.pstmt = 0
+	if pstmt == 0 || r.c.closed() {
+		return nil
+	}
+
 	return r.c.withWaitCtx(r.ctx, func() error {
 		if r.reuseStmt {
 			// Reset the statement for reuse instead of finalizing it
-			if e := r.c.reset(r.pstmt); e != nil {
+			if e := r.c.reset(pstmt); e != nil {
 				return e
 			}
-			return r.c.clearBindings(r.pstmt, allocs)
+			return r.c.clearBindings(pstmt, allocs)
 		}
 
-		return r.c.finalize(r.pstmt)
+		return r.c.finalize(pstmt)
 	})
 }
 
@@ -127,8 +135,31 @@ func (r *rows) Columns() (c []string) {
 // with the context's error; the write is then rolled back, as it is when
 // busy_timeout runs out.
 func (r *rows) Next(dest []driver.Value) (err error) {
+	if err = r.NextRow(); err != nil {
+		return err
+	}
+
+	if g, e := len(dest), len(r.columns); g != e {
+		return fmt.Errorf("sqlite: Next: have %v destination values, expected %v", g, e)
+	}
+
+	for i := range dest {
+		if dest[i], err = r.value(i); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// NextRow advances to the next row without converting its columns. It
+// implements driver.RowsColumnScanner on Go 1.27 together with ScanColumn.
+func (r *rows) NextRow() (err error) {
 	if r.empty {
 		return io.EOF
+	}
+
+	if r.c.closed() {
+		return driver.ErrBadConn
 	}
 
 	rc := sqlite3.SQLITE_ROW
@@ -141,117 +172,6 @@ func (r *rows) Next(dest []driver.Value) (err error) {
 	r.doStep = true
 	switch rc {
 	case sqlite3.SQLITE_ROW:
-		if g, e := len(dest), len(r.columns); g != e {
-			return fmt.Errorf("sqlite: Next: have %v destination values, expected %v", g, e)
-		}
-
-		for i := range dest {
-			ct, err := r.c.columnType(r.pstmt, i)
-			if err != nil {
-				return err
-			}
-
-			switch ct {
-			case sqlite3.SQLITE_INTEGER:
-				v, err := r.c.columnInt64(r.pstmt, i)
-				if err != nil {
-					return err
-				}
-
-				if !r.c.intToTime {
-					dest[i] = v
-				} else {
-					// Inspired by mattn/go-sqlite3:
-					// https://github.com/mattn/go-sqlite3/blob/f76bae4b0044cbba8fb2c72b8e4559e8fbcffd86/sqlite3.go#L2254-L2262
-					// but we put make this compatibility optional behind a DSN
-					// query parameter, because this changes API behavior, so an
-					// opt-in is needed.
-
-					switch r.ColumnTypeDatabaseTypeName(i) {
-					case "DATE", "DATETIME", "TIMESTAMP":
-						// Check for explicit opt-in first.  This fixes the bug for micro/nano users
-						// without breaking the legacy heuristic for existing users.
-						switch r.c.integerTimeFormat {
-						case "unix_micro":
-							dest[i] = r.c.applyTimezone(time.UnixMicro(v).UTC())
-							continue
-						case "unix_nano":
-							dest[i] = r.c.applyTimezone(time.Unix(0, v).UTC())
-							continue
-						}
-
-						// Legacy Heuristic (mattn/go-sqlite3 compatibility).  NOTE: This heuristic
-						// fails for Millisecond timestamps representing dates before Sept 9, 2001
-						// (value < 1e12).
-
-						// Is it a seconds timestamp or a milliseconds
-						// timestamp?
-						if v > 1e12 || v < -1e12 {
-							// Milliseconds
-							dest[i] = r.c.applyTimezone(time.UnixMilli(v).UTC())
-						} else {
-							// Seconds
-							dest[i] = r.c.applyTimezone(time.Unix(v, 0).UTC())
-						}
-					default:
-						dest[i] = v
-					}
-				}
-			case sqlite3.SQLITE_FLOAT:
-				v, err := r.c.columnDouble(r.pstmt, i)
-				if err != nil {
-					return err
-				}
-
-				dest[i] = v
-			case sqlite3.SQLITE_TEXT:
-				v, err := r.c.columnText(r.pstmt, i)
-				if err != nil {
-					return err
-				}
-
-				switch r.ColumnTypeDatabaseTypeName(i) {
-				case "DATE", "DATETIME", "TIMESTAMP":
-					val, ok, idx := r.c.parseTime(v, int(r.parseFmtIdx[i]))
-					if ok && r.parseFmtIdx[i] < 0 && idx >= 0 {
-						r.parseFmtIdx[i] = int8(idx)
-					}
-					dest[i] = val
-				default:
-					// A TEXT column with no declared type. SQLite reports an
-					// empty decltype not only for aggregates and expressions
-					// over a date column (MAX/MIN/COALESCE, upper(x), x||''),
-					// but also for subqueries and for typeless real columns
-					// (CREATE TABLE t(x)). Any of these would be delivered as
-					// a raw string that Scan cannot store into *time.Time
-					// (#248). Under _texttotime, best-effort parse the value:
-					// on success deliver time.Time, otherwise fall back to the
-					// original string, so no Scan that worked before can newly
-					// fail.
-					if r.c.textToTime && r.decltypes[i] == "" {
-						if val, ok, idx := r.c.parseTime(v, int(r.parseFmtIdx[i])); ok {
-							if r.parseFmtIdx[i] < 0 && idx >= 0 {
-								r.parseFmtIdx[i] = int8(idx)
-							}
-							dest[i] = val
-							continue
-						}
-					}
-					dest[i] = v
-				}
-			case sqlite3.SQLITE_BLOB:
-				v, err := r.c.columnBlob(r.pstmt, i)
-				if err != nil {
-					return err
-				}
-
-				dest[i] = v
-			case sqlite3.SQLITE_NULL:
-				dest[i] = nil
-			default:
-				return fmt.Errorf("internal error: rc %d", rc)
-			}
-		}
 		return nil
 	case sqlite3.SQLITE_DONE:
 		return io.EOF
@@ -296,6 +216,10 @@ func (r *rows) ColumnTypeDatabaseTypeName(index int) string {
 //	int           (0, false)
 //	bytea(30)     (30, true)
 func (r *rows) ColumnTypeLength(index int) (length int64, ok bool) {
+	if r.c.closed() {
+		return 0, false
+	}
+
 	t, err := r.c.columnType(r.pstmt, index)
 	if err != nil {
 		return 0, false
@@ -340,6 +264,10 @@ func (r *rows) ColumnTypePrecisionScale(index int) (precision, scale int64, ok b
 // value type that can be used to scan types into. For example, the database
 // column type "bigint" this should return "reflect.TypeOf(int64(0))".
 func (r *rows) ColumnTypeScanType(index int) reflect.Type {
+	if r.c.closed() {
+		return reflect.TypeOf("")
+	}
+
 	t, err := r.c.columnType(r.pstmt, index)
 	if err != nil {
 		return reflect.TypeOf("")
@@ -382,4 +310,110 @@ func (c *conn) reset(pstmt uintptr) error {
 		return c.errstr(rc)
 	}
 	return nil
+}
+
+// value converts column i of the current row to the driver.Value Next delivers.
+func (r *rows) value(i int) (driver.Value, error) {
+	ct, err := r.c.columnType(r.pstmt, i)
+	if err != nil {
+		return nil, err
+	}
+
+	switch ct {
+	case sqlite3.SQLITE_INTEGER:
+		v, err := r.c.columnInt64(r.pstmt, i)
+		if err != nil {
+			return nil, err
+		}
+
+		if !r.c.intToTime {
+			return v, nil
+		}
+
+		// Inspired by mattn/go-sqlite3:
+		// https://github.com/mattn/go-sqlite3/blob/f76bae4b0044cbba8fb2c72b8e4559e8fbcffd86/sqlite3.go#L2254-L2262
+		// but we put make this compatibility optional behind a DSN
+		// query parameter, because this changes API behavior, so an
+		// opt-in is needed.
+
+		switch r.ColumnTypeDatabaseTypeName(i) {
+		case "DATE", "DATETIME", "TIMESTAMP":
+			// Check for explicit opt-in first.  This fixes the bug for micro/nano users
+			// without breaking the legacy heuristic for existing users.
+			switch r.c.integerTimeFormat {
+			case "unix_micro":
+				return r.c.applyTimezone(time.UnixMicro(v).UTC()), nil
+			case "unix_nano":
+				return r.c.applyTimezone(time.Unix(0, v).UTC()), nil
+			}
+
+			// Legacy Heuristic (mattn/go-sqlite3 compatibility).  NOTE: This heuristic
+			// fails for Millisecond timestamps representing dates before Sept 9, 2001
+			// (value < 1e12).
+
+			// Is it a seconds timestamp or a milliseconds
+			// timestamp?
+			if v > 1e12 || v < -1e12 {
+				// Milliseconds
+				return r.c.applyTimezone(time.UnixMilli(v).UTC()), nil
+			}
+
+			// Seconds
+			return r.c.applyTimezone(time.Unix(v, 0).UTC()), nil
+		default:
+			return v, nil
+		}
+	case sqlite3.SQLITE_FLOAT:
+		v, err := r.c.columnDouble(r.pstmt, i)
+		if err != nil {
+			return nil, err
+		}
+
+		return v, nil
+	case sqlite3.SQLITE_TEXT:
+		v, err := r.c.columnText(r.pstmt, i)
+		if err != nil {
+			return nil, err
+		}
+
+		switch r.ColumnTypeDatabaseTypeName(i) {
+		case "DATE", "DATETIME", "TIMESTAMP":
+			val, ok, idx := r.c.parseTime(v, int(r.parseFmtIdx[i]))
+			if ok && r.parseFmtIdx[i] < 0 && idx >= 0 {
+				r.parseFmtIdx[i] = int8(idx)
+			}
+			return val, nil
+		default:
+			// A TEXT column with no declared type. SQLite reports an
+			// empty decltype not only for aggregates and expressions
+			// over a date column (MAX/MIN/COALESCE, upper(x), x||''),
+			// but also for subqueries and for typeless real columns
+			// (CREATE TABLE t(x)). Any of these would be delivered as
+			// a raw string that Scan cannot store into *time.Time
+			// (#248). Under _texttotime, best-effort parse the value:
+			// on success deliver time.Time, otherwise fall back to the
+			// original string, so no Scan that worked before can newly
+			// fail.
+			if r.c.textToTime && r.decltypes[i] == "" {
+				if val, ok, idx := r.c.parseTime(v, int(r.parseFmtIdx[i])); ok {
+					if r.parseFmtIdx[i] < 0 && idx >= 0 {
+						r.parseFmtIdx[i] = int8(idx)
+					}
+					return val, nil
+				}
+			}
+			return v, nil
+		}
+	case sqlite3.SQLITE_BLOB:
+		v, err := r.c.columnBlob(r.pstmt, i)
+		if err != nil {
+			return nil, err
+		}
+
+		return v, nil
+	case sqlite3.SQLITE_NULL:
+		return nil, nil
+	default:
+		return nil, fmt.Errorf("internal error: column type %d", ct)
+	}
 }

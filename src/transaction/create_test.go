@@ -766,7 +766,7 @@ func TestCreate(t *testing.T) {
 
 func makeUxOut(t *testing.T, s cipher.SecKey, coins, hours uint64) coin.UxOut { //nolint:unparam
 	tm := rand.Int31n(1000)                             //nolint:gosec // Weak random acceptable in tests
-	seq := rand.Int31n(100)                             //nolint:gosec // Weak random acceptable in tests
+	seq := 1 + rand.Int31n(99)                          //nolint:gosec // Non-zero: seq 0 is genesis with a null source hash
 	body := makeUxBody(t, s, coins, hours, uint64(seq)) //nolint:gosec
 	return coin.UxOut{
 		Head: coin.UxHead{

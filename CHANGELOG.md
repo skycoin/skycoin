@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Added
 
+- skycoin web's ui2 pages have a Nodes page, linked from Coins, that points
+  each fiber coin at another node and sets Bitcoin's Electrum servers, as
+  the Angular wallet's nodes page did. skycoin web reads the chosen node
+  itself, through `--socks5-proxy` and with the node's own CSRF token, and
+  keeps the choice in `node-urls.json` in the first wallet directory. The
+  API is `GET` and `PUT /api/v1/coins/nodes`.
 - SkyDEX market responses carry a stable `message_code` and `params` beside the
   English `message`, so clients can show translated text. The codes are listed
   in `src/skydex/skydex-design.md`.

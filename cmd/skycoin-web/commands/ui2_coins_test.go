@@ -149,7 +149,7 @@ func newCoinRig(t *testing.T) coinRig {
 		wlt: map[int][]*wallet.Service{1: {btcSvc}, 2: {ethSvc}, 3: {ethSvc}},
 	}
 	mux := http.NewServeMux()
-	routeCoins(mux, table, newCustomCoins(table), coins)
+	routeCoins(mux, table, newCustomCoins(table), newNodeChoices(table, nil), coins)
 	mountUIs(mux, initGUIFS())
 	return coinRig{h: mux, btc: fb, ethTxs: &sent}
 }

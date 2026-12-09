@@ -87,7 +87,7 @@ notes say what is not. missing: not started. n/a: does not apply in that mode.
 | unspent outputs | outputs | present | present | |
 | backup, show seed | backup | present | present | node: needs INSECURE_WALLET_SEED; browser: on the wallet page, decrypted in bw.js |
 | wallet directory, save addresses | backup | present | missing | |
-| node URL per coin | nodes | n/a | missing | ui2 reads the nodes of the host that serves it; Angular can point the browser at another node |
+| node URL per coin | nodes | present | partial | skycoin web: the Nodes page points each fiber coin at another node and sets the Bitcoin Electrum servers, read by skycoin web through its proxy and kept in `node-urls.json` with `--wallet-dir`, until a restart without it. A node serving its own pages reads only itself, since fetching a node each visitor names would let any visitor of a public node make it request any address. Angular instead had the browser call the chosen node, which needed CORS and CSRF off on that node. To read another node from a browser wallet, run skycoin web with that `--node-url` |
 | Ethereum RPC servers and indexer | nodes | present | n/a | skycoin web |
 | app password set, change, remove | app-password | n/a | present | the wallets inside stay encrypted with their own passwords |
 | lock screen, erase | app-lock | n/a | present | |

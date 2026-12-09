@@ -26,6 +26,7 @@ var notices = map[string]string{
 	"coin-added":   "coins.done-added",
 	"coin-removed": "coins.done-removed",
 	"endpoints":    "coins.done-endpoints",
+	"node":         "coins.done-node",
 	"sent":         "gw.done-sent",
 	"set":          "bw.done-app-set",
 	"change":       "bw.done-app-change",

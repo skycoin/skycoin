@@ -396,3 +396,31 @@ func (c *CoinHost) Endpoints(coin Coin) (*Endpoints, error) {
 func (c *CoinHost) SetEndpoints(coin Coin, e Endpoints) error {
 	return c.call(http.MethodPut, gwPath(coin, "endpoints"), map[string]interface{}{"rpc_urls": e.RPCURLs, "indexer_url": e.IndexerURL}, nil)
 }
+
+// NodeChoice is the node one coin reads through the host, as skycoin web
+// lists them at /api/v1/coins/nodes. Bitcoin's is its Electrum servers,
+// comma separated.
+type NodeChoice struct {
+	ID             int    `json:"id"`
+	NodeURL        string `json:"node_url"`
+	DefaultNodeURL string `json:"default_node_url"`
+}
+
+// NodeChoices are the nodes of every coin that has one. Saved is false when
+// the host keeps them only until it restarts.
+type NodeChoices struct {
+	Nodes []NodeChoice `json:"nodes"`
+	Saved bool         `json:"saved"`
+}
+
+// Nodes reads the node of every coin.
+func (c *CoinHost) Nodes() (*NodeChoices, error) {
+	var out NodeChoices
+	err := c.call(http.MethodGet, "/api/v1/coins/nodes", nil, &out)
+	return &out, err
+}
+
+// NodeSet points coin id at nodeURL, or back at its default when empty.
+func (c *CoinHost) NodeSet(id int, nodeURL string) error {
+	return c.call(http.MethodPut, "/api/v1/coins/nodes", NodeChoice{ID: id, NodeURL: nodeURL}, nil)
+}

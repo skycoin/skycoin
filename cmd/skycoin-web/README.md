@@ -103,6 +103,12 @@ The send form offers slow, normal and fast fees for Bitcoin and Ethereum coins. 
 
 With `--wallet-dir`, the wallet's Coins settings page adds fiber coins by their node URL and ERC-20 tokens by contract and decimals, each with an optional icon. A fiber coin's node must answer before it is added, and fiber coins share the first coin's wallets. Tokens share the Ethereum wallets and servers. The added coins are kept as `custom-coins.json` in the first wallet directory. A removed coin disappears at once and leaves the other coins where they are until a restart.
 
+### Choosing nodes
+
+The Nodes page, linked from the Coins page, points each fiber coin at another node and sets the Electrum servers of Bitcoin when it uses them. The server reads the chosen node itself, through `--socks5-proxy` when one is set, and fetches the node's CSRF token for each write, so a mesh node or a node with CSRF on works as one given with `--node-url` does. A new node must answer, and for a coin given with `--node-url` it must serve the same coin. With `--wallet-dir` the choices are kept as `node-urls.json` in the first wallet directory, keyed by the node each coin was started with. Without it they last until a restart. An empty field goes back to the default.
+
+The Angular wallet's node setting was kept in the browser, and the browser called the chosen node itself. That node had to allow the wallet's origin and have CSRF off, and it could not be a mesh address.
+
 ### Hardware Wallet
 
 The Skycoin hardware wallet is supported when the hardware wallet daemon is running on `127.0.0.1:9510`. The frontend communicates directly with the daemon for PIN entry, address generation, and transaction signing. No additional flags are needed.

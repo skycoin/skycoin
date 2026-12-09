@@ -127,3 +127,27 @@ func (f *FailoverElectrum) Close() error {
 	f.cur = nil
 	return err
 }
+
+// Servers are the servers tried, in order.
+func (f *FailoverElectrum) Servers() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]string(nil), f.servers...)
+}
+
+// ServersSet replaces the servers, which must not be empty. The next call
+// connects to the first of them.
+func (f *FailoverElectrum) ServersSet(servers []string) error {
+	if len(servers) == 0 {
+		return errors.New("no electrum servers")
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.cur != nil {
+		f.cur.Close() //nolint:errcheck,gosec
+		f.cur = nil
+	}
+	f.servers = append([]string(nil), servers...)
+	f.next = 0
+	return nil
+}

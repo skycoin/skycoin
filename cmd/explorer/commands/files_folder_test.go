@@ -42,10 +42,11 @@ func TestUIFilesFolder(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	site, err := uiSiteLoad(dir)
+	site, root, err := uiSiteLoad(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() { root.Close() }) //nolint:errcheck,gosec // Windows cannot remove the folder while it is open
 	node := nodeStubServe(t)
 	mux := http.NewServeMux()
 	uiRoutesAdd(mux.Handle, explorerui.Handler(explorerui.NewClient(node.URL+"/"), explorerui.Options{Site: site}))
@@ -123,11 +124,11 @@ func TestUIFilesFolderErrors(t *testing.T) {
 		for f, content := range files {
 			fileWrite(t, dir, f, content)
 		}
-		if _, err := uiSiteLoad(dir); err == nil {
+		if _, _, err := uiSiteLoad(dir); err == nil {
 			t.Errorf("%s: no error", name)
 		}
 	}
-	if site, err := uiSiteLoad(""); site != nil || err != nil {
+	if site, root, err := uiSiteLoad(""); site != nil || root != nil || err != nil {
 		t.Errorf("no folder: %v %v, want the embedded site", site, err)
 	}
 }

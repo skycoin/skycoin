@@ -139,9 +139,12 @@ var RootCmd = &cobra.Command{
 			log.Fatalln(err)
 		}
 
-		uiSite, err := uiSiteLoad(uiFilesFolder)
+		uiSite, uiRoot, err := uiSiteLoad(uiFilesFolder)
 		if err != nil {
 			log.Fatalln("--files-folder:", err)
+		}
+		if uiRoot != nil {
+			defer uiRoot.Close() //nolint:errcheck
 		}
 
 		// Parse the node address flag
@@ -1597,14 +1600,20 @@ func initPProf(profMode string, profAddr string) (stop func()) {
 }
 
 // uiSiteLoad is the explorer ui with the files in dir overriding its own, or
-// nil for the embedded ui when dir is empty. os.Root keeps every read inside dir.
-func uiSiteLoad(dir string) (*explorerui.Site, error) {
+// nil for the embedded ui when dir is empty. os.Root keeps every read inside
+// dir, and the caller closes it once the ui is no longer served.
+func uiSiteLoad(dir string) (*explorerui.Site, *os.Root, error) {
 	if dir == "" {
-		return nil, nil
+		return nil, nil, nil
 	}
 	root, err := os.OpenRoot(dir)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return explorerui.SiteLoad(root.FS())
+	site, err := explorerui.SiteLoad(root.FS())
+	if err != nil {
+		root.Close() //nolint:errcheck,gosec // the load error is the one to report
+		return nil, nil, err
+	}
+	return site, root, nil
 }

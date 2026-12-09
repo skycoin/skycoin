@@ -226,7 +226,7 @@ func (cc *customCoins) addFiber(req customCoin, verify bool) (*discoveredCoin, e
 		if verify {
 			return nil, fmt.Errorf("the node did not answer: %w", err)
 		}
-		coin = &discoveredCoin{CoinType: "skycoin", HoursName: "Coin Hours", placeholder: true, remoteNodeURL: nodeURL}
+		coin = &discoveredCoin{CoinType: "skycoin", HoursName: "Coin Hours", placeholder: true, remoteNodeURL: nodeURL, defaultNodeURL: nodeURL}
 	}
 	if req.Name != "" {
 		coin.CoinName = req.Name

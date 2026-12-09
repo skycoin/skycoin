@@ -267,6 +267,7 @@ templ CoinsPage(v CoinsView) {
 			<div class="head">
 				<h1>{ T(ctx, "nav.coins") }</h1>
 				<span class="spacer"></span>
+				<a class="btn" href="coins/nodes"><span class="mi">lan</span>{ T(ctx, "coins.nodes") }</a>
 				<a class="btn" href="coins/endpoints"><span class="mi">dns</span>{ T(ctx, "coins.endpoints") }</a>
 			</div>
 			@ErrorBox(v.Err)
@@ -363,6 +364,54 @@ templ EndpointsPage(v EndpointsView) {
 					<div class="bar"><button class="btn primary" type="submit">{ T(ctx, "coins.save") }</button></div>
 					<div id="ep-error" role="alert"></div>
 				</form>
+			}
+		</section>
+	}
+}
+
+// NodesPage changes the node each coin reads through the host, as the
+// Angular wallet's nodes page did.
+templ NodesPage(v NodesView) {
+	@Layout(T(ctx, "coins.nodes"), "coins") {
+		<div class="page-head">
+			<a class="icon-btn" href="coins" aria-label={ T(ctx, "nav.coins") }><span class="mi">arrow_back</span></a>
+			<h1>{ T(ctx, "coins.nodes") }</h1>
+		</div>
+		@noticeBox(v.Notice)
+		<section class="card">
+			@ErrorBox(v.Err)
+			<p class="small dim">{ T(ctx, "coins.nodes-help") }</p>
+			if !v.Saved {
+				<div class="alert warn" role="note">{ T(ctx, "coins.nodes-not-saved") }</div>
+			}
+			for _, r := range v.Rows {
+				<form class="form node-row" hx-post="coins/nodes" hx-target={ "#node-error-" + itoa(r.Coin.ID) } hx-swap="innerHTML" autocomplete="off">
+					<input type="hidden" name="id" value={ itoa(r.Coin.ID) }/>
+					<label>
+						if r.Electrum() {
+							{ r.Coin.Label() } · { T(ctx, "coins.electrum-servers") }
+						} else {
+							{ r.Coin.Label() }
+						}
+						<input name="node_url" class="mono" value={ r.Node.NodeURL } spellcheck="false" autocapitalize="off" placeholder={ r.Node.DefaultNodeURL }/>
+					</label>
+					<p class="small dim">
+						if r.Node.NodeURL != r.Node.DefaultNodeURL {
+							<span class="badge">{ T(ctx, "coins.node-custom") }</span>
+						}
+						{ T(ctx, "coins.node-default", "url", r.Node.DefaultNodeURL) }
+					</p>
+					<div class="bar">
+						<button class="btn primary" type="submit">{ T(ctx, "coins.save") }</button>
+						if r.Node.NodeURL != r.Node.DefaultNodeURL {
+							<button class="btn" type="submit" name="default" value="1">{ T(ctx, "coins.node-use-default") }</button>
+						}
+					</div>
+					<div id={ "node-error-" + itoa(r.Coin.ID) } role="alert"></div>
+				</form>
+			}
+			if v.Ethereum {
+				<p class="small dim"><a href="coins/endpoints">{ T(ctx, "coins.endpoints") }</a></p>
 			}
 		</section>
 	}

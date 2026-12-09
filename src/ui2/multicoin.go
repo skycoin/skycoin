@@ -42,6 +42,7 @@ func newMultiCoin(base Node, o Options) *multiCoin {
 	m.own.HandleFunc("/build", serveBuild(o))
 	m.own.HandleFunc("/coins", m.coinsPage)
 	m.own.HandleFunc("/coins/endpoints", m.endpointsPage)
+	m.own.HandleFunc("/coins/nodes", m.nodesPage)
 	return m
 }
 
@@ -216,3 +217,76 @@ func (m *multiCoin) endpointsPage(w http.ResponseWriter, r *http.Request) {
 }
 
 var errDecimals = errors.New("coins.err-decimals")
+
+// NodeRow is one coin and the node it reads.
+type NodeRow struct {
+	Coin Coin
+	Node NodeChoice
+}
+
+// Electrum is a Bitcoin row, whose node is a list of Electrum servers.
+func (r NodeRow) Electrum() bool { return r.Coin.Gateway() == "btc" }
+
+// NodesView is the nodes page: the node each coin reads through the host.
+type NodesView struct {
+	Rows []NodeRow
+	// Saved is false when the host keeps the choices only until it restarts.
+	Saved bool
+	// Ethereum is set when the host has Ethereum coins, whose servers have
+	// their own page.
+	Ethereum bool
+	Err      string
+	Notice   Notice
+}
+
+// LoadNodes reads the node of every coin of h.
+func LoadNodes(h *CoinHost) NodesView {
+	var v NodesView
+	all, err := h.Coins()
+	if err != nil {
+		v.Err = err.Error()
+		return v
+	}
+	v.Ethereum = ethCoin(all) != nil
+	nodes, err := h.Nodes()
+	if err != nil {
+		v.Err = err.Error()
+		return v
+	}
+	v.Saved = nodes.Saved
+	for _, n := range nodes.Nodes {
+		for _, c := range all {
+			if c.ID == n.ID {
+				v.Rows = append(v.Rows, NodeRow{Coin: c, Node: n})
+				break
+			}
+		}
+	}
+	return v
+}
+
+func (m *multiCoin) nodesPage(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodGet:
+		v := LoadNodes(m.o.Coins)
+		v.Notice = ParseNotice(r.FormValue)
+		render(w, r, m.o, NodesPage(v))
+	case http.MethodPost:
+		r.Body = http.MaxBytesReader(w, r.Body, maxFormBytes)
+		id, err := strconv.Atoi(r.PostFormValue("id"))
+		if err == nil {
+			nodeURL := strings.TrimSpace(r.PostFormValue("node_url"))
+			if r.PostFormValue("default") != "" {
+				nodeURL = ""
+			}
+			err = m.o.Coins.NodeSet(id, nodeURL)
+		}
+		if err != nil {
+			render(w, r, m.o, formError(err))
+			return
+		}
+		w.Header().Set("HX-Redirect", "nodes?done=node")
+	default:
+		http.Error(w, http.StatusText(http.StatusMethodNotAllowed), http.StatusMethodNotAllowed)
+	}
+}

@@ -27,24 +27,6 @@ updates:
         patterns:
           - "*"
 
-  # Blockchain explorer web app
-  - package-ecosystem: npm
-    directory: "/explorer"
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
-    groups:
-      explorer-npm:
-        patterns:
-          - "*"
-    ignore:
-      # See the note on TypeScript majors at the bottom of this file.
-      - dependency-name: "typescript"
-        update-types: ["version-update:semver-major"]
-      # See the note on jasmine-core at the bottom of this file.
-      - dependency-name: "jasmine-core"
-        update-types: ["version-update:semver-major"]
-
   # Skycoin web wallet
   - package-ecosystem: npm
     directory: "/src/skycoin-web"
@@ -85,8 +67,7 @@ updates:
         patterns:
           - "*"
 
-# TypeScript majors are ignored for the two Angular front-ends
-# (/explorer and /src/skycoin-web).
+# TypeScript majors are ignored for the Angular front-end (/src/skycoin-web).
 #
 # Angular pins a single TypeScript minor per major release: @angular/compiler-cli
 # 22.1.1 declares "typescript": ">=6.0 <6.1", so TypeScript 7 cannot be installed
@@ -100,11 +81,11 @@ updates:
 # Remove these ignore entries when upgrading to an Angular major that supports
 # TypeScript 7; check https://angular.dev/reference/versions for the mapping.
 
-# jasmine-core majors are ignored for /explorer and /src/skycoin-web.
+# jasmine-core majors are ignored for /src/skycoin-web.
 #
 # jasmine-core 7 makes the `describe` global read-only, and zone.js/testing
-# (through 0.16.3) assigns to it, so the suites stop at load time. Those two
-# apps need zone.js/testing for their fakeAsync/waitForAsync specs.
+# (through 0.16.3) assigns to it, so the suites stop at load time. The app
+# needs zone.js/testing for its fakeAsync/waitForAsync specs.
 #
 # Remove these entries once a zone.js release supports jasmine 7, or the
 # specs move off fakeAsync.

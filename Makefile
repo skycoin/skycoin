@@ -37,17 +37,16 @@
 
 COIN ?= skycoin
 
-# The Angular front-ends
-EXPLORER_DIR = explorer
+# The Angular front-end
 SKYCOIN_WEB_DIR = src/skycoin-web
 # Holds the wasm cipher the web wallet serves, one copy per toolchain
 SKYCOIN_LITE_DIR = src/skycoin-lite
 # WebdriverIO and the browser specs of the two web wallet e2e scripts
 WALLET_E2E_DIR = ci-scripts/wallet-e2e
 
-# All Angular front-ends, installed/linted/tested/built as a set so a change to
-# one cannot silently break the others.
-ANGULAR_UI_DIRS = $(EXPLORER_DIR) $(SKYCOIN_WEB_DIR)
+# The Angular front-ends that install-deps-ui, lint-ui, test-ui and build-ui
+# run over.
+ANGULAR_UI_DIRS = $(SKYCOIN_WEB_DIR)
 
 # Every front-end now has a unit suite that runs. src/skycoin-web's ~60 original
 # specs still import APIs Angular removed years ago and remain excluded from its
@@ -56,10 +55,10 @@ ANGULAR_UI_DIRS = $(EXPLORER_DIR) $(SKYCOIN_WEB_DIR)
 # regression fails CI.
 ANGULAR_UI_TEST_DIRS = $(ANGULAR_UI_DIRS)
 
-# Production bundles that are committed to the repository. explorer/dist and
-# src/skycoin-web/src/gui/dist are embedded into the Go binary, so a stale
+# Production bundles that are committed to the repository.
+# src/skycoin-web/src/gui/dist is embedded into the Go binary, so a stale
 # bundle ships to users.
-UI_DIST_DIRS = $(EXPLORER_DIR)/dist $(SKYCOIN_WEB_DIR)/src/gui/dist
+UI_DIST_DIRS = $(SKYCOIN_WEB_DIR)/src/gui/dist
 # skydex-client trading UI: Vite builds straight into the Go embed dir
 # (cmd/skydex-client/commands/static, per its vite.config.js) — no separate copy step.
 SKYDEX_UI_DIR = cmd/skydex-client
@@ -292,13 +291,6 @@ test-ui:  ## Run the unit tests of the Angular front-ends that have a working su
 		echo "==> npm run test ($$d)"; \
 		(cd $$d && npm run test); \
 	done
-	@# @angular/build's karma builder writes a scratch bundle to
-	@# <project>/dist/test-out/<uuid>, which it does not always clean up and
-	@# which cannot be configured elsewhere. In /explorer that lands inside the
-	@# committed dist/ that explorer.go embeds with //go:embed dist/*, and an
-	@# empty directory there fails the Go build with "contains no embeddable
-	@# files". Remove it so `make test-ui && go build .` works in any order.
-	@for d in $(ANGULAR_UI_DIRS); do rm -rf "$$d/dist/test-out"; done
 
 test-explorer-e2e:  ## Run the explorer e2e tests against ui2 and the pinned blockchain database
 	./ci-scripts/explorer-e2e.sh

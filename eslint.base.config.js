@@ -1,6 +1,6 @@
 // @ts-check
 //
-// Shared ESLint flat-config base for the Angular front-ends: /explorer and
+// Shared ESLint flat-config base for the Angular front-end in
 // /src/skycoin-web.
 //
 // The projects had drifted into different rule sets, so the same

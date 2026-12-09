@@ -143,8 +143,11 @@ func TestBip44RejectsBadInput(t *testing.T) {
 	if _, err := Bip44AccountXPub(testMnemonic, "", -1); err != ErrBip44Range {
 		t.Errorf("account -1: err = %v", err)
 	}
-	if _, err := Bip44Addresses(testMnemonic, "", 1<<31, 0, 0, 1); err != ErrBip44Range {
-		t.Errorf("hardened account: err = %v", err)
+	// A 32-bit int cannot hold the first hardened index.
+	if hardened := int64(1) << 31; strconv.IntSize == 64 {
+		if _, err := Bip44Addresses(testMnemonic, "", int(hardened), 0, 0, 1); err != ErrBip44Range {
+			t.Errorf("hardened account: err = %v", err)
+		}
 	}
 	if _, err := Bip44Addresses(testMnemonic, "", 0, 2, 0, 1); err != ErrBip44Range {
 		t.Errorf("chain 2: err = %v", err)

@@ -78,7 +78,7 @@ func TestHealthHandler(t *testing.T) {
 				host:        configuredHost,
 				disableCSRF: false,
 				disableCSP:  false,
-				webWallet:   http.NotFoundHandler(),
+				ui2:         func(*Client) http.Handler { return http.NotFoundHandler() },
 				enabledAPISets: map[string]struct{}{
 					EndpointsStatus: {},
 					EndpointsRead:   {},
@@ -242,7 +242,7 @@ func TestHealthHandler(t *testing.T) {
 
 			require.Equal(t, !tc.cfg.disableCSRF, r.CSRFEnabled)
 			require.Equal(t, !tc.cfg.disableCSP, r.CSPEnabled)
-			require.Equal(t, tc.cfg.webWallet != nil, r.GUIEnabled)
+			require.Equal(t, tc.cfg.ui2 != nil, r.GUIEnabled)
 			require.Equal(t, tc.walletAPIEnabled, r.WalletAPIEnabled)
 
 			require.Equal(t, uint32(10), r.UserVerifyTxn.BurnFactor)

@@ -14,6 +14,8 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+
+	"github.com/skycoin/skycoin/src/ui2/cipherwasm"
 )
 
 //go:generate go run github.com/a-h/templ/cmd/templ@v0.3.1100 generate
@@ -48,10 +50,9 @@ func BaseFor(path string) string {
 
 // Page is what every page and fragment needs to render.
 type Page struct {
-	Base    string
-	Lang    string
-	Classic string
-	Root    string
+	Base string
+	Lang string
+	Root string
 	// Build is the BuildID the page was served with.
 	Build string
 	// Coin is the coin the pages are about, and Coins every coin the host
@@ -84,7 +85,7 @@ func From(ctx context.Context) *Page {
 	if p, ok := ctx.Value(pageKey{}).(*Page); ok {
 		return p
 	}
-	return &Page{Base: "./", Lang: "en", Classic: "angular/"}
+	return &Page{Base: "./", Lang: "en"}
 }
 
 // T translates key into the page language. args are name, value pairs that
@@ -144,4 +145,11 @@ func (t PriceTicker) SourceName() string {
 // whatever a page links.
 func faviconServe(w http.ResponseWriter, r *http.Request) {
 	http.ServeFileFS(w, r, assets, "favicon.ico")
+}
+
+// cipherRoutesAdd serves the cipher wasm and its loader where the pages load
+// them when Handler is mounted at the site root.
+func cipherRoutesAdd(mux *http.ServeMux) {
+	mux.HandleFunc("/assets/scripts/skycoin-lite.wasm", cipherwasm.ModuleServe)
+	mux.HandleFunc("/assets/scripts/wasm_exec.js", cipherwasm.LoaderServe)
 }

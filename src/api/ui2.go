@@ -3,6 +3,7 @@ package api
 
 import (
 	"bytes"
+	_ "embed"
 	"fmt"
 	"io"
 	"net/http"
@@ -41,33 +42,29 @@ func mountUI2(mux *http.ServeMux, c muxConfig, build func(*Client) http.Handler)
 	mux.Handle("/ui2/", MovedPrefix("/ui2", ""))
 }
 
-// AngularPrefix is where the Angular wallet is served. Its build expects
-// this base (src/skycoin-web/angular.json).
+// AngularPrefix is where the Angular wallet was served before ui2 replaced it.
 const AngularPrefix = "/angular"
 
-// MountAngular serves the Angular wallet h at AngularPrefix. Its assets
-// and favicon stay at the root too, where the server rendered pages take
-// them from. withUI2 says the root belongs to those pages, else it
-// redirects to the Angular wallet.
-func MountAngular(mux *http.ServeMux, h http.Handler, withUI2 bool) {
-	mux.Handle(AngularPrefix+"/", http.StripPrefix(AngularPrefix, h))
-	mux.Handle("/assets/", h)
-	mux.Handle("/favicon.ico", h)
-	mux.Handle("/ngsw-worker.js", SafetyWorker(h))
-	if !withUI2 {
-		mux.Handle("/{$}", http.RedirectHandler(AngularPrefix+"/", http.StatusFound))
-	}
-}
+// angularSafetyWorker is Angular's safety-worker.js. It replaces a service
+// worker the Angular wallet registered, unregisters it and drops its caches.
+//
+//go:embed angular-safety-worker.js
+var angularSafetyWorker []byte
 
-// SafetyWorker answers for the service worker the Angular wallet registered
-// at the root before it moved, with the Angular build's safety-worker.js,
-// which unregisters it and drops its caches. h serves the Angular build.
-func SafetyWorker(h http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		r2 := r.Clone(r.Context())
-		r2.URL.Path, r2.URL.RawPath = "/safety-worker.js", ""
-		h.ServeHTTP(w, r2)
-	})
+// AngularRedirect answers the paths the Angular wallet used. A page below
+// AngularPrefix moves to the site root with a 301. The browser keeps the
+// fragment, such as #/send, and ui2.js opens the matching page. The Angular
+// service workers, at the root and below AngularPrefix, get the safety
+// worker, since a browser does not follow a redirect for a worker script.
+func AngularRedirect(mux *http.ServeMux) {
+	worker := func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/javascript")
+		w.Header().Set("Cache-Control", "no-cache")
+		_, _ = w.Write(angularSafetyWorker) //nolint:errcheck
+	}
+	mux.HandleFunc("/ngsw-worker.js", worker)
+	mux.HandleFunc(AngularPrefix+"/ngsw-worker.js", worker)
+	mux.Handle(AngularPrefix+"/", http.RedirectHandler("/", http.StatusMovedPermanently))
 }
 
 // MovedPrefix redirects a request below from to the same path below to,

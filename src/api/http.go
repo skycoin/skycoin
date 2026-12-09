@@ -78,8 +78,6 @@ type Config struct {
 	EnabledAPISets     map[string]struct{}
 	Username           string
 	Password           string
-	// WebWallet, when set, is the Angular wallet, served at /angular/.
-	WebWallet http.Handler
 	// UI2, when set, builds the server rendered wallet served at the site
 	// root around a client of this API.
 	UI2          func(*Client) http.Handler
@@ -118,7 +116,6 @@ type muxConfig struct {
 	password           string
 	health             HealthConfig
 	shutdownChan       chan struct{}
-	webWallet          http.Handler
 	ui2                func(*Client) http.Handler
 	sweeper            Sweeper
 }
@@ -216,7 +213,6 @@ func create(host string, c Config, gateway Gatewayer) *Server {
 		username:           c.Username,
 		password:           c.Password,
 		shutdownChan:       c.ShutdownChan,
-		webWallet:          c.WebWallet,
 		ui2:                c.UI2,
 		sweeper:            c.Sweeper,
 	}
@@ -397,14 +393,6 @@ func newServerMux(c muxConfig, gateway Gatewayer) *http.ServeMux {
 
 	webHandlerV2 := func(endpoint string, handler http.Handler, methodAPISets map[string][]string) {
 		webHandler(apiVersion2, "/api/v2"+endpoint, handler, methodAPISets)
-	}
-
-	if c.webWallet != nil {
-		wallet := c.webWallet
-		if !c.disableCSP {
-			wallet = CSPHandler(wallet, ContentSecurityPolicy)
-		}
-		MountAngular(mux, gzhttp.GzipHandler(wallet), c.ui2 != nil)
 	}
 
 	// get the current CSRF token
@@ -625,6 +613,7 @@ func newServerMux(c muxConfig, gateway Gatewayer) *http.ServeMux {
 
 	if c.ui2 != nil {
 		mountUI2(mux, c, c.ui2)
+		AngularRedirect(mux)
 	}
 
 	return mux

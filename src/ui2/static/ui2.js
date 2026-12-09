@@ -20,6 +20,22 @@
 		try { return localStorage.getItem(k); } catch (_) { return null; }
 	}
 
+	// A link into the old Angular wallet, /angular/#/send, reaches here by a
+	// 301 to the root that keeps its fragment. Open the page of that route
+	// (src/skycoin-web/src/app/app.routes.ts before its removal).
+	var angularPages = {
+		'wallets': '', 'send': '', 'reset': '', 'wizard': '', 'joint': 'joint', 'history': 'history',
+		'settings': 'settings', 'settings/blockchain': 'status', 'settings/network': 'status',
+		'settings/outputs': 'outputs', 'settings/pending-transactions': 'pending',
+		'settings/password': 'bw/app-password', 'settings/backup': 'backup', 'settings/hardware-wallet': 'hw',
+	};
+	var angularRoute = /^#\/([a-z-]*)(\/[a-z-]+)?/.exec(location.hash);
+	if (angularRoute) {
+		var target = angularPages[angularRoute[1] + (angularRoute[2] || '')];
+		if (target === undefined) target = angularPages[angularRoute[1]];
+		location.replace(new URL(target || './', document.baseURI).href);
+	}
+
 	// The node checks X-CSRF-Token on every write and a token lives 30s, so
 	// fetch one right before the request (src/api/csrf.go).
 	document.addEventListener('htmx:confirm', function (e) {

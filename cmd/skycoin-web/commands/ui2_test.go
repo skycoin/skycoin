@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/skycoin/skycoin/src/api"
+	"github.com/skycoin/skycoin/src/ui2/cipherwasm"
 )
 
 func TestMountUIs(t *testing.T) {
@@ -31,7 +32,7 @@ func TestMountUIs(t *testing.T) {
 			http.NotFound(w, r)
 		}
 	})
-	mountUIs(mux, initGUIFS())
+	mountUIs(mux)
 	h := sameOriginWrites(mux)
 
 	rr := httptest.NewRecorder()
@@ -53,24 +54,25 @@ func TestMountUIs(t *testing.T) {
 	require.Equal(t, http.StatusForbidden, rr.Code, "the same-origin check covers the pages")
 }
 
-// The Angular wallet is at /angular/, its assets stay at the root for the
-// pages, and the paths the pages were tried at move to the root.
+// The pages are at the root with their own assets and the cipher, and the
+// paths the pages and the Angular wallet were at move to the root.
 func TestMountUIsPaths(t *testing.T) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/", http.NotFound)
-	mountUIs(mux, initGUIFS())
+	mountUIs(mux)
+	cipherwasm.Register([]byte("gz"), []byte("// loader"))
+	defer cipherwasm.Register(nil, nil)
 
 	for _, tc := range []struct {
 		path, want, location string
 		code                 int
 	}{
-		{path: "/angular/", want: `<base href="/angular/">`, code: http.StatusOK},
-		{path: "/angular/favicon.ico", code: http.StatusOK},
-		{path: "/angular/ngsw.json", want: `"/angular/index.html"`, code: http.StatusOK},
 		{path: "/favicon.ico", code: http.StatusOK},
-		{path: "/assets/icons/icon-192.png", code: http.StatusOK},
+		{path: "/assets/scripts/wasm_exec.js", want: "// loader", code: http.StatusOK},
 		{path: "/ngsw-worker.js", want: "unregister", code: http.StatusOK},
-		{path: "/ngsw.json", code: http.StatusNotFound},
+		{path: "/angular/ngsw-worker.js", want: "unregister", code: http.StatusOK},
+		{path: "/angular/", location: "/", code: http.StatusMovedPermanently},
+		{path: "/angular/main.js", location: "/", code: http.StatusMovedPermanently},
 		{path: "/ui2/wallet?id=a", location: "/wallet?id=a", code: http.StatusMovedPermanently},
 		{path: "/ui2/", location: "/", code: http.StatusMovedPermanently},
 	} {

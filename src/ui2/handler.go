@@ -12,8 +12,7 @@ import (
 
 // Options configure Handler.
 type Options struct {
-	// Classic is the Angular wallet, relative to where Handler is mounted.
-	// Empty means "angular/".
+	// Deprecated: Classic was the Angular wallet, which is gone. It is ignored.
 	Classic string
 	// Root is the site root relative to where Handler is mounted. The pages
 	// take the API and the cipher wasm from there. Empty means the mount
@@ -34,9 +33,6 @@ type Options struct {
 // prefix to be stripped, so mounted at /x/ it sees /x/status as /status.
 // The host puts it behind the same auth, host and CSRF checks as the API.
 func Handler(n Node, o Options) http.Handler {
-	if o.Classic == "" {
-		o.Classic = "angular/"
-	}
 	if o.Coins != nil {
 		return newMultiCoin(n, o)
 	}
@@ -55,6 +51,7 @@ func coinHandler(n Node, o Options) http.Handler {
 	}
 	mux.Handle("/static/", assets)
 	mux.HandleFunc("/favicon.ico", faviconServe)
+	cipherRoutesAdd(mux)
 	page := func(f func(r *http.Request) templ.Component) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			if r.Method != http.MethodGet && r.Method != http.MethodHead {
@@ -428,12 +425,11 @@ func render(w http.ResponseWriter, r *http.Request, o Options, c templ.Component
 		lang = ck.Value
 	}
 	p := Page{
-		Base:    BaseFor(r.URL.Path),
-		Lang:    PickLang(lang, r.Header.Get("Accept-Language")),
-		Classic: o.Classic,
-		Root:    o.Root,
-		Build:   BuildID(o),
-		Card:    CardURL(RequestOrigin(r), r.RequestURI, BaseFor(r.URL.Path), Asset("og-skycoin.png")),
+		Base:  BaseFor(r.URL.Path),
+		Lang:  PickLang(lang, r.Header.Get("Accept-Language")),
+		Root:  o.Root,
+		Build: BuildID(o),
+		Card:  CardURL(RequestOrigin(r), r.RequestURI, BaseFor(r.URL.Path), Asset("og-skycoin.png")),
 	}
 	if cs, ok := r.Context().Value(coinsKey{}).(*coinState); ok {
 		p.Coin, p.Coins = cs.cur, cs.all

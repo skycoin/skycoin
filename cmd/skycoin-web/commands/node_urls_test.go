@@ -79,7 +79,7 @@ func newNodeRig(t *testing.T, dir string, defaultNode string) nodeRig {
 	require.NoError(t, nodes.load())
 	mux := http.NewServeMux()
 	routeCoins(mux, table, newCustomCoins(table), nodes, coins)
-	mountUIs(mux, initGUIFS())
+	mountUIs(mux)
 	return nodeRig{mux: mux, dir: dir, electrum: electrum, table: table}
 }
 

@@ -112,20 +112,6 @@ jobs:
       - name: Explorer e2e
         run: make test-explorer-e2e
 
-      # WebdriverIO for the two web wallet browser specs below.
-      - name: Install web wallet e2e dependencies
-        run: make install-deps-wallet-e2e
-
-      # Loads two browser wallets on a throwaway chain, then creates, signs and
-      # broadcasts a joint transaction through the wallet's own page.
-      - name: Web wallet joint transaction e2e
-        run: make test-web-wallet-joint-e2e
-
-      # Sends from a deterministic browser wallet, signed in the browser and
-      # offline, and checks the wallet lists the address its change went to.
-      - name: Web wallet send e2e
-        run: make test-web-wallet-send-e2e
-
       - name: Verify skydex-client UI embed is current
         run: make check-skydex-ui
 

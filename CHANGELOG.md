@@ -61,6 +61,16 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Removed
 
+- The node (`-enable-gui`, `-web-wallet`) and `skycoin web` no longer serve
+  the Angular wallet, and ui2 has no Classic wallet link. `/angular/...`
+  redirects to the root with a 301, where ui2 opens the page of the Angular
+  route in the fragment, such as `#/send` or `#/settings/backup`. The
+  Angular service workers get a safety worker that unregisters them.
+  `-gui-dir` and `skycoin web --gui-dir` are deprecated and do nothing.
+  `ui2.Options.Classic` is ignored, and `api.Config.WebWallet`,
+  `api.MountAngular` and `api.SafetyWorker` are gone; `api.AngularRedirect`
+  serves the redirect. `gui_enabled` in `/api/v1/health` now says whether
+  ui2 is served. Operators: remove `-gui-dir` or `--gui-dir` from unit files.
 - The Angular wallet's buy page, with its purchase service and teller
   status pipe. It used swaplab.cc, whose API no longer answers, and its menu
   link was already hidden. ui2 never had the page.

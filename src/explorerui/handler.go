@@ -39,6 +39,8 @@ func Handler(n Node, o Options) http.Handler {
 	mux.Handle("/static/", assets)
 	// Browsers and crawlers ask for these at the root, not below static/.
 	mux.HandleFunc("/search.xml", func(w http.ResponseWriter, r *http.Request) {
+		// The type by extension differs between systems, and darwin says application/xml.
+		w.Header().Set("Content-Type", "text/xml; charset=utf-8")
 		http.ServeFileFS(w, r, embedded, "search.xml")
 	})
 	mux.HandleFunc("/favicon.ico", func(w http.ResponseWriter, r *http.Request) {

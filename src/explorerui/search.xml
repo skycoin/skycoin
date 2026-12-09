@@ -1,0 +1,11 @@
+<!-- OpenSearch description, linked from every page so browsers can add the
+explorer as a search engine.
+https://developer.mozilla.org/en-US/docs/Web/OpenSearch -->
+<OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/" xmlns:moz="http://www.mozilla.org/2006/browser/search/">
+  <ShortName>Skycoin Explorer</ShortName>
+  <Description>Search the Skycoin blockchain</Description>
+  <InputEncoding>UTF-8</InputEncoding>
+  <Image width="16" height="16" type="image/vnd.microsoft.icon">https://explorer.skycoin.com/favicon.ico</Image>
+  <Url type="text/html" template="https://explorer.skycoin.com/app/search/{searchTerms}" />
+  <moz:SearchForm>https://explorer.skycoin.com/</moz:SearchForm>
+</OpenSearchDescription>

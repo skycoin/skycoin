@@ -159,6 +159,7 @@ templ GwTxnList(t GwTxns) {
 								<td class="name"><span class={ "kind", r.Kind }><span class="mi">{ kindIcon(r.Kind) }</span>{ T(ctx, "tx.kind-" + r.Kind) }</span></td>
 								<td class="num" data-label={ t.Coin.CoinSymbol }>
 									{ r.Amount }
+									<span class="small dim nowrap" data-usd={ r.Amount } hidden></span>
 									if r.Fee != "" {
 										<span class="small dim nowrap">{ T(ctx, "gw.fee", "fee", r.Fee) }</span>
 									}
@@ -206,6 +207,7 @@ templ GwSendPage(v GwSendView) {
 					{ T(ctx, "gw.amount", "symbol", v.Coin.CoinSymbol) }
 					<input name="amount" inputmode="decimal" required/>
 				</label>
+				<p class="small dim" data-usd-total hidden></p>
 				<fieldset>
 					<legend>{ T(ctx, "gw.fee-speed") }</legend>
 					for _, name := range presetNames {
@@ -234,7 +236,7 @@ templ GwReview(v GwSendView) {
 			<dt>{ T(ctx, "send.to") }</dt>
 			<dd class="mono">{ v.To }</dd>
 			<dt>{ T(ctx, "gw.amount", "symbol", v.Coin.CoinSymbol) }</dt>
-			<dd><strong>{ v.Amount }</strong></dd>
+			<dd><strong>{ v.Amount }</strong> <span class="small dim" data-usd={ v.Amount } hidden></span></dd>
 			<dt>{ T(ctx, "send.fee") }</dt>
 			<dd>{ T(ctx, "gw.speed-" + v.Preset) } · { v.FeeText }</dd>
 		</dl>

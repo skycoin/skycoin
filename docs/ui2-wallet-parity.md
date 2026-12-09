@@ -57,7 +57,7 @@ notes say what is not. missing: not started. n/a: does not apply in that mode.
 | personal note | send-form | present | present | |
 | fill from a `skycoin:` link | enter-link | present | present | |
 | scan a QR code | qr-scan-dialog | present | present | camera or image, decoded with vendored jsQR 1.4.0; the camera path is untested here, the image path is |
-| USD value | send-form, history | missing | missing | price source on hold |
+| USD value | send-form, history | present | present | the browser reads the coin's `price_ticker_id` from coinpaprika or coingecko, as the Angular wallet did, every 10 minutes and after 30 seconds on a failure. It is labelled approximate with its source, and nothing is shown without a price under 20 minutes old. The node makes no third party request for its visitors |
 | bulk send from CSV | bulk-send | present | present | lines pasted into the form |
 | unsigned transaction | offline-tx | present | present | |
 | sign a transaction | offline-tx | present | present | |

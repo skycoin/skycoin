@@ -126,7 +126,7 @@ Browser  <-->  skycoin-web proxy  <-->  Skycoin/fibercoin nodes
 - **Wallet management**: Wallet create/list/encrypt/decrypt operations are handled locally using `wallet.Service`. No wallet data is sent to the remote nodes.
 - **Transaction signing**: Transactions are signed client-side in the browser via WebAssembly (skycoin-lite, compiled with TinyGo).
 - **CSRF handling**: Read-only POST endpoints (`balance`, `transactions`, `outputs`) are converted to GET requests. Mutating POST requests (`injectTransaction`) are forwarded with a CSRF token fetched from the target node.
-- **Price ticker**: Each coin can specify a `price_ticker_id` and `price_ticker_source` (coinpaprika or coingecko) in its fiber config. The frontend fetches prices directly from these APIs.
+- **Price ticker**: Each coin can specify a `price_ticker_id` and `price_ticker_source` (coinpaprika or coingecko) in its fiber config. The browser fetches prices directly from these APIs, every 10 minutes, and both wallets show an approximate USD value on the send form and in the history. ui2 shows nothing when it has no price under 20 minutes old.
 
 ## Frontend
 

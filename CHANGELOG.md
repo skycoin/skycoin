@@ -19,6 +19,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   scan covers every account, and balance, sending and auto-move read all of
   them. The wasm cipher's `bip44AccountXPub` and `bip44Addresses` take an
   optional account index last, 0 when it is left out.
+- ui2 shows an approximate USD value on the send form, the send review and
+  the history, as the Angular wallet did. The browser reads the coin's
+  `price_ticker_id` from coinpaprika or coingecko every 10 minutes and names
+  the source beside the value. Nothing is shown when the price cannot be
+  read.
 - SkyDEX market responses carry a stable `message_code` and `params` beside the
   English `message`, so clients can show translated text. The codes are listed
   in `src/skydex/skydex-design.md`.

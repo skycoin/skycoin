@@ -33,6 +33,7 @@ type fakeNode struct {
 	seedOff      bool
 	inputOwners  []string
 	knownOutputs map[string]bool
+	priceID      string
 	signReqs     []api.WalletSignTransactionRequest
 	// splitParts makes a split send come back in that many parts.
 	splitParts int
@@ -51,6 +52,7 @@ func (f *fakeNode) Health() (*api.HealthResponse, error) {
 	h.BlockchainMetadata.Head.BkSeq = 123456
 	h.Uptime = wh.FromDuration(3600e9)
 	h.UserVerifyTxn.BurnFactor = 2
+	h.Fiber.PriceTickerID = f.priceID
 	return h, nil
 }
 

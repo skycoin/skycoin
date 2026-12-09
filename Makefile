@@ -33,7 +33,6 @@
 .PHONY: check-lang check-lang-es check-lang-zh
 .PHONY: install-deps-ui lint-ui test-ui build-ui check-ui check-onpush
 .PHONY: test-explorer-e2e test-web-wallet-joint-e2e test-web-wallet-send-e2e build-wasm check-wasm
-.PHONY: install-deps-wallet-e2e
 
 COIN ?= skycoin
 
@@ -41,8 +40,6 @@ COIN ?= skycoin
 SKYCOIN_WEB_DIR = src/skycoin-web
 # Holds the wasm cipher the web wallet serves, one copy per toolchain
 SKYCOIN_LITE_DIR = src/skycoin-lite
-# WebdriverIO and the browser specs of the two web wallet e2e scripts
-WALLET_E2E_DIR = ci-scripts/wallet-e2e
 
 # The Angular front-ends that install-deps-ui, lint-ui, test-ui and build-ui
 # run over.
@@ -295,13 +292,10 @@ test-ui:  ## Run the unit tests of the Angular front-ends that have a working su
 test-explorer-e2e:  ## Run the explorer e2e tests against ui2 and the pinned blockchain database
 	./ci-scripts/explorer-e2e.sh
 
-install-deps-wallet-e2e:  ## Install WebdriverIO for the web wallet browser specs
-	cd $(WALLET_E2E_DIR) && npm ci
-
-test-web-wallet-joint-e2e:  ## Create and co-sign a joint transaction in the web wallet in a browser, on a throwaway chain
+test-web-wallet-joint-e2e:  ## Create and co-sign a joint transaction through the ui2 pages of skycoin web, on a throwaway chain
 	COIN=$(COIN) ./ci-scripts/web-wallet-joint-e2e.sh
 
-test-web-wallet-send-e2e:  ## Send from a browser wallet in a browser, signed there and offline, and check it keeps its change
+test-web-wallet-send-e2e:  ## Send from a browser wallet through the ui2 pages, signed and unsigned, and check it keeps its change
 	COIN=$(COIN) ./ci-scripts/web-wallet-send-e2e.sh
 
 build-ui:  ## Build the production bundle of every Angular front-end

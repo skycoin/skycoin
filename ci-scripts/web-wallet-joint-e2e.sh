@@ -1,13 +1,12 @@
 #!/bin/bash
-# Browser test of the web wallet's joint transaction page on a throwaway fiber
-# coin chain. The chain funds a customer carrier and a vendor float output
-# (joint-chain.sh), then the spec loads both seeds as browser wallets, creates
-# the transaction as the customer, and signs it in the browser as each party.
-# The page broadcasts through a second node peered with the block publisher, and
-# the script checks the confirmed outputs. Needs go, curl, jq, and npm ci in
-# ci-scripts/wallet-e2e (make install-deps-wallet-e2e), whose WebdriverIO
-# install runs the spec. CHROME_BIN picks the browser.
-
+# Web wallet test of the joint transaction pages on a throwaway fiber coin
+# chain. The chain funds a customer carrier and a vendor float output
+# (joint-chain.sh), then TestIntegrationWebWalletJoint in src/ui2/integration
+# drives the ui2 pages of `skycoin web` as bw.js does. It loads both seeds as
+# browser wallets, creates the transaction as the customer and signs it as
+# each party. The pages broadcast through a second node peered with the block
+# publisher, and the script checks the confirmed outputs. Needs go, curl and
+# jq.
 set -euo pipefail
 REPO_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$REPO_ROOT"
@@ -35,10 +34,10 @@ export JOINT_CUSTOMER_UX="$CUX" JOINT_VENDOR_UX="$VUX"
 export JOINT_CUSTOMER_BACK="$C1" JOINT_VENDOR_PAID="$V1" JOINT_PAY="$PAY"
 export JOINT_OUT_FILE="$DATA_DIR/signed.hex"
 
-echo "=== run the browser spec"
-(cd ci-scripts/wallet-e2e && npx wdio run ./wdio-joint.conf.ts --baseUrl "$WEB/angular/")
+echo "=== run the web wallet test"
+SKYCOIN_WALLET_E2E=1 SKYCOIN_WALLET_HOST="$WEB" go test -count=1 -v -timeout=10m -run "^TestIntegrationWebWalletJoint$" ./src/ui2/integration/
 RAW=$(cat "$JOINT_OUT_FILE")
-[[ -n "$RAW" ]] || fail "the spec wrote no transaction"
+[[ -n "$RAW" ]] || fail "the test wrote no transaction"
 TXID=$("$SKY" cli decodeRawTransaction "$RAW" | jq -r .txid)
 
 echo "=== wait for the page's broadcast to confirm"
@@ -54,6 +53,6 @@ GOT=$(out_field "$V1" hours)
 [[ "$GOT" == "$PAY" ]] || fail "vendor output has $GOT hours, want $PAY"
 BACK=$(out_field "$C1" coins)
 [[ "$BACK" == "0.002000" ]] || fail "customer output has $BACK coins, want 0.002000"
-pass "browser signed joint transaction $TXID confirmed, vendor got $PAY hours, customer got $BACK back"
+pass "joint transaction $TXID confirmed, vendor got $PAY hours, customer got $BACK back"
 
 echo "ALL WEB WALLET JOINT TRANSACTION TESTS PASSED"

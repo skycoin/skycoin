@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"context"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -16,9 +17,9 @@ import (
 // search.xml, scripts, images, the link preview image and CSS url() values.
 var assetRef = regexp.MustCompile(`(?:<link rel="(?:icon|stylesheet|search)"[^>]*href|<script [^>]*src|<img [^>]*src|<meta property="og:image" content)="([^"]+)"|url\('([^':]+)'\)`)
 
-// TestUIRoutesWithoutAngular serves the explorer, which has no Angular build,
-// and fetches every file the ui pages load.
-func TestUIRoutesWithoutAngular(t *testing.T) {
+// nodeStubServe answers the node API with empty results.
+func nodeStubServe(t *testing.T) *httptest.Server {
+	t.Helper()
 	reply := func(w io.Writer, s string) {
 		if _, err := io.WriteString(w, s); err != nil {
 			t.Error(err)
@@ -36,7 +37,14 @@ func TestUIRoutesWithoutAngular(t *testing.T) {
 			reply(w, `{}`)
 		}
 	}))
-	defer node.Close()
+	t.Cleanup(node.Close)
+	return node
+}
+
+// TestUIRoutesWithoutAngular serves the explorer, which has no Angular build,
+// and fetches every file the ui pages load.
+func TestUIRoutesWithoutAngular(t *testing.T) {
+	node := nodeStubServe(t)
 
 	mux := http.NewServeMux()
 	ui := explorerui.Handler(explorerui.NewClient(node.URL+"/"), explorerui.Options{})
@@ -88,7 +96,7 @@ func TestUIRoutesWithoutAngular(t *testing.T) {
 			}
 		}
 	}
-	if !want[srv.URL+"/"+explorerui.Asset("qrcode.min.js")] {
+	if !want[srv.URL+"/"+explorerui.Asset(context.Background(), "qrcode.min.js")] {
 		t.Error("the address page did not load qrcode.min.js, so the node stub no longer renders it")
 	}
 
@@ -116,7 +124,7 @@ func TestUIRoutesWithoutAngular(t *testing.T) {
 			t.Errorf("%s: %d, want 200 without the Angular build", strings.TrimPrefix(u, srv.URL), code)
 		}
 	}
-	if !want[srv.URL+"/"+explorerui.Asset("img/og-skycoin.png")] {
+	if !want[srv.URL+"/"+explorerui.Asset(context.Background(), "img/og-skycoin.png")] {
 		t.Error("the pages have no link preview image, so the node stub is not Skycoin")
 	}
 	for _, p := range []string{"/assets/fonts/x.woff2", "/main.js", "/index.html"} {

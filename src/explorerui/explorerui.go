@@ -22,16 +22,13 @@ import (
 //go:embed static i18n search.xml
 var embedded embed.FS
 
-func sub(dir string) fs.FS {
-	s, _ := fs.Sub(embedded, dir) //nolint:errcheck // fails only for an invalid path, and dir is always a literal
+func sub(fsys fs.FS, dir string) fs.FS {
+	s, _ := fs.Sub(fsys, dir) //nolint:errcheck // fails only for an invalid path, and dir is always a literal
 	return s
 }
 
-// The explorer's own files come first, htmx comes from ui2.
-var assets = ui2.NewAssets(sub("static"), ui2.StaticFS())
-
 // Asset is the URL of a static file relative to the page's <base>.
-func Asset(name string) string { return assets.URL(name) }
+func Asset(ctx context.Context, name string) string { return From(ctx).site.assets.URL(name) }
 
 // Langs follows the Angular explorer (explorer/src/app/app.config.ts).
 var Langs = []ui2.Lang{
@@ -39,8 +36,6 @@ var Langs = []ui2.Lang{
 	{Code: "es", Name: "Español"},
 	{Code: "zh", Name: "中文"},
 }
-
-var catalog = ui2.NewCatalog(sub("i18n"), Langs)
 
 // LangCookie holds the language picked with the language links.
 const LangCookie = "explorer-lang"
@@ -56,12 +51,13 @@ type Page struct {
 	Path string
 	// Origin is scheme://host of the public site, for canonical links.
 	Origin string
-	// Card is the absolute URL of the Skycoin link preview image, empty for other coins.
+	// Card is the absolute URL of the link preview image, empty for none.
 	Card string
 	Lang string
 	Coin Coin
 	// Syncing is a node still catching up with the network.
 	Syncing bool
+	site    *Site
 }
 
 type pageKey struct{}
@@ -75,11 +71,11 @@ func From(ctx context.Context) *Page {
 	if p, ok := ctx.Value(pageKey{}).(*Page); ok {
 		return p
 	}
-	return &Page{Base: "./", Root: "./", Lang: "en", Coin: defaultCoin}
+	return &Page{Base: "./", Root: "./", Lang: "en", Coin: defaultCoin, site: siteEmbedded}
 }
 
 // T translates key into the page language. args are name, value pairs that
 // fill {{ name }} placeholders.
 func T(ctx context.Context, key string, args ...string) string {
-	return catalog.T(From(ctx).Lang, key, args...)
+	return From(ctx).site.catalog.T(From(ctx).Lang, key, args...)
 }

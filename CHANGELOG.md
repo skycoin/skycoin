@@ -20,6 +20,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   language, and Coin Hours is translated wherever it is shown.
   `make check-lang-zh` runs in CI and fails when an English text has no
   Chinese entry.
+- `skycoin explorer --files-folder <dir>` rebrands the server rendered explorer
+  without a rebuild. Files in the folder replace the embedded static files,
+  `search.xml` and translations, and `brand.json` sets the name, links, menu
+  and footer. See `docs/clients/explorer.md`. A folder that does not exist
+  now stops the explorer at startup. Operators: if `--files-folder` still
+  names a deleted Angular build, remove the flag.
 
 ### Removed
 
@@ -27,9 +33,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   and browser e2e specs. The server rendered explorer replaced it.
 - `skycoin explorer` no longer serves the Angular explorer. `/angular/...` and
   `/classic/...` redirect to the same page of the server rendered explorer,
-  and paths no page has get its 404 page. The `--files-folder` flag is hidden
-  and does nothing, and it goes in the release after this one.
-  Operators: drop `--files-folder` from explorer unit files.
+  and paths no page has get its 404 page.
 
 ### Fixed
 

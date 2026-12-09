@@ -15,8 +15,8 @@ All merged on 2026-12-09.
 - [x] Stage 3, #3370. The web wallet e2e scripts got their own WebdriverIO
   install in `ci-scripts/wallet-e2e`.
 - [x] Stage 4, #3374. `skycoin explorer` stopped serving Angular. The
-  `--files-folder` flag is hidden and does nothing. Remove it after the first
-  release that has stage 4.
+  `--files-folder` flag did nothing until it came back as the branding
+  folder of [clients/explorer.md](clients/explorer.md#branding-for-a-fiber-coin).
 - [x] Stage 5. `explorer/` with its source, `dist`, e2e specs and npm
   tooling, and every Makefile, CI, Dependabot and docs reference to it.
 
@@ -48,9 +48,9 @@ The explorer JSON API (`/api/...`), `api.html`, `/api/docs` and the `/block/`,
   skycoin/skycoin-explorer repo. Retire it or point it at `skycoin explorer`,
   and archive that repo.
 
-Features ui2 never took from Angular, neither needed by explorer.skycoin.com:
-pointing the browser at another node (`node/:url`), and the coin neutral header
-and footer for fiber coins.
+The one feature ui2 never took from Angular is pointing the browser at
+another node (`node/:url`), which explorer.skycoin.com does not need. Fiber
+coins rebrand the header and footer with `--files-folder`.
 
 The Angular wallet in `src/skycoin-web` is a separate removal. Its checklist is
 [ui2-wallet-parity.md](ui2-wallet-parity.md).

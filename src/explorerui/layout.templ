@@ -8,10 +8,10 @@ import (
 // MenuItem is an entry of the site menu, a link or a group of links. It
 // follows explorer/src/app/components/layout/header/menu.ts.
 type MenuItem struct {
-	Name   string
-	Href   string
-	Active bool
-	Items  []MenuItem
+	Name   string     `json:"name"`
+	Href   string     `json:"href"`
+	Active bool       `json:"active"`
+	Items  []MenuItem `json:"items"`
 }
 
 func siteMenu(root string) []MenuItem {
@@ -35,6 +35,16 @@ func siteMenu(root string) []MenuItem {
 	}
 }
 
+func brand(ctx context.Context) *Brand { return &From(ctx).site.brand }
+
+// brandMenu is the menu of brand.json, else the Skycoin site menu.
+func brandMenu(ctx context.Context) []MenuItem {
+	if m := brand(ctx).Menu; m != nil {
+		return m
+	}
+	return siteMenu(From(ctx).Root)
+}
+
 func external(href string) bool { return len(href) > 4 && href[:4] == "http" }
 
 templ menuLink(m MenuItem, class string) {
@@ -46,7 +56,7 @@ templ menuLink(m MenuItem, class string) {
 }
 
 templ menu(dark bool) {
-	for _, m := range siteMenu(From(ctx).Root) {
+	for _, m := range brandMenu(ctx) {
 		if len(m.Items) == 0 {
 			<div class="nav-link">@menuLink(m, "")</div>
 		} else {
@@ -99,23 +109,25 @@ templ Layout(title, desc string, noindex bool) {
 				<meta name="twitter:description" content={ desc }/>
 				<meta name="twitter:image" content={ From(ctx).Card }/>
 			}
-			<link rel="icon" href={ Asset("favicon.ico") }/>
+			<link rel="icon" href={ Asset(ctx, "favicon.ico") }/>
 			<link rel="search" type="application/opensearchdescription+xml" title={ T(ctx, "ui2.appName", "coin", From(ctx).Coin.FullName) } href={ From(ctx).Root + "search.xml" }/>
-			<link rel="stylesheet" href={ Asset("explorer.css") }/>
-			<script src={ Asset("htmx.min.js") } defer></script>
-			<script src={ Asset("explorer.js") } defer></script>
+			<link rel="stylesheet" href={ Asset(ctx, "explorer.css") }/>
+			<script src={ Asset(ctx, "htmx.min.js") } defer></script>
+			<script src={ Asset(ctx, "explorer.js") } defer></script>
 		</head>
 		<body data-copied={ T(ctx, "copy.copied") }>
 			<div class="app">
 				<header class="page-header">
 					<div class="wrapper">
 						<div class="nav-wrapper">
-							<a href="https://www.skycoin.com/" class="logo"><img src={ Asset("img/logo.svg") } alt="Skycoin" width="134" height="38"/></a>
+							<a href={ templ.SafeURL(brand(ctx).Home) } class="logo"><img src={ Asset(ctx, "img/logo.svg") } alt={ brand(ctx).Name } width="134" height="38"/></a>
 							<details class="nav-mobile">
-								<summary aria-label={ T(ctx, "ui2.menu") }><img src={ Asset("img/icMenuBlue.svg") } alt="" width="30" height="30"/></summary>
+								<summary aria-label={ T(ctx, "ui2.menu") }><img src={ Asset(ctx, "img/icMenuBlue.svg") } alt="" width="30" height="30"/></summary>
 								<nav class="nav-panel">
 									@menu(false)
-									<div class="nav-link"><a href="https://t.me/Skycoin" target="_blank" rel="noopener"><img src={ Asset("img/social/telegram.svg") } alt="" width="23" height="23"/> Telegram</a></div>
+									if brand(ctx).Telegram != "" {
+										<div class="nav-link"><a href={ templ.SafeURL(brand(ctx).Telegram) } target="_blank" rel="noopener"><img src={ Asset(ctx, "img/social/telegram.svg") } alt="" width="23" height="23"/> Telegram</a></div>
+									}
 								</nav>
 							</details>
 							<nav class="nav-desktop">
@@ -127,14 +139,14 @@ templ Layout(title, desc string, noindex bool) {
 				<div class="wrapper">
 					<div class="search-row">
 						<form class="search-bar" action="app/search" method="get" role="search">
-							<button type="submit" aria-label={ T(ctx, "search.title") }><img src={ Asset("img/search.png") } alt="" width="20" height="20"/></button>
+							<button type="submit" aria-label={ T(ctx, "search.title") }><img src={ Asset(ctx, "img/search.png") } alt="" width="20" height="20"/></button>
 							<input name="q" type="search" placeholder={ T(ctx, "searchBar.hint") } aria-label={ T(ctx, "searchBar.hint") } autocomplete="off"/>
 						</form>
 						<details class="lang">
-							<summary aria-label={ T(ctx, "ui2.language") }><img src={ Asset("img/lang/" + From(ctx).Lang + ".png") } alt={ langName(From(ctx).Lang) } width="30" height="20"/><span class="caret" aria-hidden="true"></span></summary>
+							<summary aria-label={ T(ctx, "ui2.language") }><img src={ Asset(ctx, "img/lang/" + From(ctx).Lang + ".png") } alt={ langName(From(ctx).Lang) } width="30" height="20"/><span class="caret" aria-hidden="true"></span></summary>
 							<div class="lang-menu">
 								for _, l := range Langs {
-									<a href={ langHref(ctx, l.Code) } hreflang={ l.Code } class={ templ.KV("active", l.Code == From(ctx).Lang) } hx-boost="false"><img src={ Asset("img/lang/" + l.Code + ".png") } alt="" width="30" height="20"/> { l.Name }</a>
+									<a href={ langHref(ctx, l.Code) } hreflang={ l.Code } class={ templ.KV("active", l.Code == From(ctx).Lang) } hx-boost="false"><img src={ Asset(ctx, "img/lang/" + l.Code + ".png") } alt="" width="30" height="20"/> { l.Name }</a>
 								}
 							</div>
 						</details>
@@ -150,18 +162,26 @@ templ Layout(title, desc string, noindex bool) {
 			<footer class="page-footer">
 				<div class="wrapper">
 					<div class="footer-first-row">
-						<a href="./"><img src={ Asset("img/logoBlueWhite.svg") } alt="Skycoin" width="157" height="40"/></a>
+						<a href="./"><img src={ Asset(ctx, "img/logoBlueWhite.svg") } alt={ brand(ctx).Name } width="157" height="40"/></a>
 						<nav class="footer-links">
 							@menu(true)
 						</nav>
 					</div>
 					<div class="footer-second-row">
-						<a class="social-link" href="https://github.com/skycoin/skycoin" target="_blank" rel="noopener"><img alt="GitHub" src={ Asset("img/social/github.svg") } width="23" height="23"/></a>
-						<a class="social-link" href="https://t.me/Skycoin" target="_blank" rel="noopener"><img alt="Telegram" src={ Asset("img/social/telegram.svg") } width="23" height="23"/></a>
+						if brand(ctx).GitHub != "" {
+							<a class="social-link" href={ templ.SafeURL(brand(ctx).GitHub) } target="_blank" rel="noopener"><img alt="GitHub" src={ Asset(ctx, "img/social/github.svg") } width="23" height="23"/></a>
+						}
+						if brand(ctx).Telegram != "" {
+							<a class="social-link" href={ templ.SafeURL(brand(ctx).Telegram) } target="_blank" rel="noopener"><img alt="Telegram" src={ Asset(ctx, "img/social/telegram.svg") } width="23" height="23"/></a>
+						}
 					</div>
 					<div class="footer-third-row">
-						<p>© skycoin.com</p>
-						<p><a href="mailto:contact@skycoin.com">contact&#64;skycoin.com</a></p>
+						if brand(ctx).Copyright != "" {
+							<p>© { brand(ctx).Copyright }</p>
+						}
+						if brand(ctx).Contact != "" {
+							<p><a href={ templ.SafeURL("mailto:" + brand(ctx).Contact) }>{ brand(ctx).Contact }</a></p>
+						}
 					</div>
 				</div>
 			</footer>

@@ -1,6 +1,7 @@
 package explorerui
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -223,9 +224,9 @@ func TestLanguage(t *testing.T) {
 }
 
 func TestTranslationsHaveEnglishKeys(t *testing.T) {
-	en := catalog.Load("en")
+	en := siteEmbedded.catalog.Load("en")
 	for _, l := range Langs {
-		for k := range catalog.Load(l.Code) {
+		for k := range siteEmbedded.catalog.Load(l.Code) {
 			require.Contains(t, en, k, "%s has a key English lacks", l.Code)
 		}
 	}
@@ -234,7 +235,7 @@ func TestTranslationsHaveEnglishKeys(t *testing.T) {
 func TestStatic(t *testing.T) {
 	h := Handler(&stubNode{}, Options{})
 	for _, name := range []string{"explorer.css", "explorer.js", "htmx.min.js", "img/logo.svg"} {
-		w := get(t, h, "/"+Asset(name))
+		w := get(t, h, "/"+Asset(context.Background(), name))
 		require.Equal(t, http.StatusOK, w.Code, name)
 		require.Contains(t, w.Header().Get("Cache-Control"), "immutable", name)
 	}

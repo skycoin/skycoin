@@ -40,7 +40,7 @@ var (
 	explorerHost      string   // URL of the web server. Override with envvar EXPLORER_HOST. Must not have scheme
 	skycoinAddr       *url.URL // URL of the Skycoin node. Override with envvar SKYCOIN_ADDR. Must have scheme, e.g. http://
 	skycoinAddrString string   // String version of skycoin node URL for flag binding
-	uiFilesFolder     string   // Deprecated no-op, see the --files-folder flag
+	uiFilesFolder     string   // Folder whose files override the explorer ui's own
 	apiOnly           bool
 	verify            bool
 	pprofMode         string // pprof profiling mode
@@ -64,10 +64,7 @@ func init() {
 
 	RootCmd.Flags().StringVarP(&explorerHost, "server-host", "s", explorerHost, "The addr:port to bind the explorer web server to\033[0m\n\r")
 	RootCmd.Flags().StringVarP(&skycoinAddrString, "node-addr", "n", skycoinAddrString, "The skycoin node's address\033[0m\n\r")
-	// --files-folder served an Angular build, which is gone. It is a no-op so
-	// unit files keep working. Remove it after the first release that has this.
-	RootCmd.Flags().StringVarP(&uiFilesFolder, "files-folder", "f", "", "Deprecated, does nothing")
-	RootCmd.Flags().MarkDeprecated("files-folder", "it does nothing since the Angular explorer was removed") //nolint:errcheck,gosec // the flag is defined above
+	RootCmd.Flags().StringVarP(&uiFilesFolder, "files-folder", "f", "", "Folder of files that override the explorer's own, for branding (see docs/clients/explorer.md)\033[0m\n\r")
 	RootCmd.Flags().BoolVarP(&apiOnly, "api-only", "a", false, "Only run the API, don't serve static content")
 	RootCmd.Flags().BoolVarP(&verify, "verify", "v", false, "Run init() checks and quit")
 	RootCmd.Flags().StringVarP(&pprofMode, "pprofmode", "q", "", "[ cpu | mem | mutex | block | trace | http ]")
@@ -142,6 +139,11 @@ var RootCmd = &cobra.Command{
 			log.Fatalln(err)
 		}
 
+		uiSite, err := uiSiteLoad(uiFilesFolder)
+		if err != nil {
+			log.Fatalln("--files-folder:", err)
+		}
+
 		// Parse the node address flag
 		skycoinAddr = buildNodeURL(skycoinAddrString)
 
@@ -166,7 +168,7 @@ var RootCmd = &cobra.Command{
 				log.Fatalln("Unable to register js mime type.")
 			}
 
-			ui := explorerui.Handler(explorerui.NewClient(skycoinAddr.String()), explorerui.Options{})
+			ui := explorerui.Handler(explorerui.NewClient(skycoinAddr.String()), explorerui.Options{Site: uiSite})
 			uiRoutesAdd(gzipHandle, ui)
 		} else {
 			log.Println("Running in api-only mode (no GUI served)")
@@ -1592,4 +1594,17 @@ func initPProf(profMode string, profAddr string) (stop func()) {
 		}()
 	}
 	return stop
+}
+
+// uiSiteLoad is the explorer ui with the files in dir overriding its own, or
+// nil for the embedded ui when dir is empty. os.Root keeps every read inside dir.
+func uiSiteLoad(dir string) (*explorerui.Site, error) {
+	if dir == "" {
+		return nil, nil
+	}
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return nil, err
+	}
+	return explorerui.SiteLoad(root.FS())
 }

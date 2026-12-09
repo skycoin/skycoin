@@ -189,3 +189,31 @@ func TestBrowserAccounts(t *testing.T) {
 	list := body[strings.Index(body, `<h2>Addresses</h2>`):strings.Index(body, "<h2>Savings</h2>")]
 	require.NotContains(t, list, x.toFresh)
 }
+
+func TestBrowserBackup(t *testing.T) {
+	x := sendNode(t)
+	x.n.browser = true
+	h := Handler(x.n, Options{})
+	w := browserWallet(x)
+	w.Accounts = []BrowserAccount{{Index: 0}, {Index: 1}}
+	other := newAddr()
+	w.Addresses = append(w.Addresses, BrowserAddress{Address: other, Chain: "external", Index: 0, Account: 1})
+
+	require.Contains(t, get(t, h, "/settings").Body.String(), `href="backup"`)
+	body := get(t, h, "/backup").Body.String()
+	require.Contains(t, body, `hx-post="bw/backup"`)
+	require.NotContains(t, body, "Wallet directory", "a browser keeps no wallet directory")
+
+	body = postForm(h, "/bw/backup", url.Values{"wallets": {jsonOf(t, []BrowserWallet{w})}}).Body.String()
+	name, href := BrowserAddressesFile(w)
+	require.Equal(t, "B.txt", name)
+	require.Contains(t, body, `download="B.txt"`)
+	require.Contains(t, body, `href="`+string(href)+`"`)
+	want := strings.Join([]string{x.spent, x.unused, x.change, other}, "\n")
+	got, err := url.PathUnescape(strings.TrimPrefix(string(href), "data:text/plain;charset=utf-8,"))
+	require.NoError(t, err)
+	require.Equal(t, want, got, "every account's addresses, one per line")
+	require.Contains(t, body, `href="bw/wallet?id=`+w.ID+`#wallet-options"`)
+
+	require.Contains(t, postForm(h, "/bw/backup", url.Values{"wallets": {"nope"}}).Body.String(), "could not read")
+}

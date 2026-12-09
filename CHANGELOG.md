@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Added
 
+- Browser wallets in ui2 have a backup page in Settings. It downloads a text
+  file per wallet with the addresses of every account, one per line, and
+  links to each wallet's seed.
 - skycoin web's ui2 pages have a Nodes page, linked from Coins, that points
   each fiber coin at another node and sets Bitcoin's Electrum servers, as
   the Angular wallet's nodes page did. skycoin web reads the chosen node

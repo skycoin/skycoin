@@ -12,9 +12,7 @@ templ SettingsPage(browser bool) {
 				<li><a href="pending"><span class="mi">hourglass_empty</span>{ T(ctx, "nav.pending") }</a><span class="small dim">{ T(ctx, "settings.pending-help") }</span></li>
 				<li><a href="outputs"><span class="mi">toll</span>{ T(ctx, "nav.outputs") }</a><span class="small dim">{ T(ctx, "settings.outputs-help") }</span></li>
 				<li><a href="hw"><span class="mi">memory</span>{ T(ctx, "hw.title") }</a><span class="small dim">{ T(ctx, "hw.settings-help") }</span></li>
-				if !browser {
-					<li><a href="backup"><span class="mi">save</span>{ T(ctx, "nav.backup") }</a><span class="small dim">{ T(ctx, "settings.backup-help") }</span></li>
-				}
+				<li><a href="backup"><span class="mi">save</span>{ T(ctx, "nav.backup") }</a><span class="small dim">{ T(ctx, "settings.backup-help") }</span></li>
 				if browser {
 					<li><a href="bw/app-password"><span class="mi">lock</span>{ T(ctx, "bw.app-password-title") }</a><span class="small dim">{ T(ctx, "bw.app-password-help") }</span></li>
 				}
@@ -229,4 +227,36 @@ templ SeedBox(seed, passphrase string) {
 		</label>
 		<p class="small warn-text">{ T(ctx, "backup.passphrase-info") }</p>
 	}
+}
+
+// BrowserBackupBody is the backup page of the wallets kept in this browser.
+// Each saves its addresses from a data URL, and shows its seed on its own page.
+templ BrowserBackupBody(ws []BrowserWallet) {
+	<p class="small dim">{ T(ctx, "backup.browser-folder") }</p>
+	<div class="alert warn"><p>{ T(ctx, "backup.seed-warning") }</p></div>
+	if len(ws) == 0 {
+		<p class="dim">{ T(ctx, "wallets.none") }</p>
+	}
+	<div class="ops">
+		for _, w := range ws {
+			<div class="backup-wallet">
+				<div class="bar">
+					<strong>
+						if w.Label != "" {
+							{ w.Label }
+						} else {
+							{ w.ID }
+						}
+					</strong>
+					<span class="small dim mono">{ w.ID }</span>
+					<span class="spacer"></span>
+					{{ name, href := BrowserAddressesFile(w) }}
+					<a class="btn sm" href={ href } download={ name }><span class="mi">file_download</span>{ T(ctx, "backup.download-addresses") }</a>
+					if w.Type != "skywallet" {
+						<a class="btn sm" href={ templ.URL(bwWalletURL(w.ID) + "#wallet-options") }><span class="mi">vpn_key</span>{ T(ctx, "backup.show-seed") }</a>
+					}
+				</div>
+			</div>
+		}
+	</div>
 }

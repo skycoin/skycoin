@@ -86,7 +86,8 @@ notes say what is not. missing: not started. n/a: does not apply in that mode.
 | remove a pending transaction from the pool | pending-transactions | present | present | |
 | unspent outputs | outputs | present | present | |
 | backup, show seed | backup | present | present | node: needs INSECURE_WALLET_SEED; browser: on the wallet page, decrypted in bw.js |
-| wallet directory, save addresses | backup | present | missing | |
+| save addresses | backup | present | present | browser: the backup page downloads a text file per wallet with the addresses of every account, one per line |
+| wallet directory | backup | present | n/a | browser: the wallets are kept in the browser, not in a folder on disk |
 | node URL per coin | nodes | present | partial | skycoin web: the Nodes page points each fiber coin at another node and sets the Bitcoin Electrum servers, read by skycoin web through its proxy and kept in `node-urls.json` with `--wallet-dir`, until a restart without it. A node serving its own pages reads only itself, since fetching a node each visitor names would let any visitor of a public node make it request any address. Angular instead had the browser call the chosen node, which needed CORS and CSRF off on that node. To read another node from a browser wallet, run skycoin web with that `--node-url` |
 | Ethereum RPC servers and indexer | nodes | present | n/a | skycoin web |
 | app password set, change, remove | app-password | n/a | present | the wallets inside stay encrypted with their own passwords |

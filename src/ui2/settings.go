@@ -4,10 +4,13 @@ package ui2
 import (
 	"encoding/json"
 	"errors"
+	"net/url"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/a-h/templ"
 
 	"github.com/skycoin/skycoin/src/api"
 )
@@ -251,4 +254,18 @@ func ago(now time.Time, unix int64) string {
 func pendingVals(txid string, all bool) string {
 	b, _ := json.Marshal(map[string]string{"txid": txid, "all": strconv.FormatBool(all)}) //nolint:errcheck
 	return string(b)
+}
+
+// BrowserAddressesFile is the name and the data URL of a text file with the
+// addresses of browser wallet w, every account's, one per line.
+func BrowserAddressesFile(w BrowserWallet) (name string, href templ.SafeURL) {
+	addrs := make([]string, 0, len(w.Addresses))
+	for _, a := range w.Addresses {
+		addrs = append(addrs, a.Address)
+	}
+	name = w.Label
+	if name == "" {
+		name = w.ID
+	}
+	return name + ".txt", templ.SafeURL("data:text/plain;charset=utf-8," + url.PathEscape(strings.Join(addrs, "\n")))
 }

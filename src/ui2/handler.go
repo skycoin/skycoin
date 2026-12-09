@@ -107,7 +107,12 @@ func coinHandler(n Node, o Options) http.Handler {
 		}
 		return PendingPage(LoadPending(n, ws, all))
 	}))
-	mux.HandleFunc("/backup", page(func(*http.Request) templ.Component { return BackupPage(LoadBackup(n)) }))
+	mux.HandleFunc("/backup", page(func(*http.Request) templ.Component {
+		if browserMode(n) {
+			return BrowserDataPage("nav.backup", "settings", "bw/backup", "")
+		}
+		return BackupPage(LoadBackup(n))
+	}))
 	mux.HandleFunc("/backup/addresses", func(w http.ResponseWriter, r *http.Request) {
 		label, csv, err := AddressesCSV(n, r.FormValue("id"))
 		if err != nil {
@@ -292,6 +297,13 @@ func coinHandler(n Node, o Options) http.Handler {
 		return BrowserList(LoadBrowserWallets(n, ws))
 	}))
 	mux.HandleFunc("/hw", page(func(*http.Request) templ.Component { return SkywalletPage() }))
+	mux.HandleFunc("/bw/backup", post(func(_ http.ResponseWriter, r *http.Request) templ.Component {
+		ws, err := ParseBrowserWallets(r.PostFormValue("wallets"))
+		if err != nil {
+			return bwError(err)
+		}
+		return BrowserBackupBody(ws)
+	}))
 	mux.HandleFunc("/hw/list", post(func(_ http.ResponseWriter, r *http.Request) templ.Component {
 		ws, err := ParseBrowserWallets(r.PostFormValue("wallets"))
 		if err != nil {

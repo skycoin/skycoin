@@ -1,5 +1,7 @@
 {
   "app.name": "Skycoin 钱包",
+  "backup.browser-folder": "这些钱包保存在此浏览器中，而不是磁盘上的文件夹里。请妥善保管每个种子：如果此浏览器丢失数据，种子是恢复钱包的唯一方式。",
+  "backup.download-addresses": "下载地址",
   "backup.err-seed-api": "节点不显示种子。请在启动节点时设置 INSECURE_WALLET_SEED API 以允许显示。",
   "backup.folder": "钱包目录",
   "backup.hide-seed": "隐藏种子",

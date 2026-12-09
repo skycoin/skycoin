@@ -1,5 +1,7 @@
 {
   "app.name": "Skycoin Wallet",
+  "backup.browser-folder": "These wallets are kept in this browser, not in a folder on disk. Keep each seed safe: it is the only way to recover a wallet if this browser loses its data.",
+  "backup.download-addresses": "Download addresses",
   "backup.err-seed-api": "The node does not show seeds. Start it with the INSECURE_WALLET_SEED API set to allow it.",
   "backup.folder": "Wallet directory",
   "backup.hide-seed": "Hide seed",

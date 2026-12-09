@@ -492,7 +492,7 @@ func TestBrowserSettingsPages(t *testing.T) {
 	body := get(t, h, "/pending?all=1").Body.String()
 	require.Contains(t, body, `hx-post="bw/pending"`)
 	require.Contains(t, body, `id="bw-all" name="all" value="1"`)
-	require.NotContains(t, get(t, h, "/settings").Body.String(), `href="backup"`)
+	require.Contains(t, get(t, h, "/settings").Body.String(), `href="backup"`, "browser wallets have a backup page too")
 
 	ws := url.Values{"wallets": {jsonOf(t, []BrowserWallet{browserWallet(x)})}}
 	require.Contains(t, postForm(h, "/bw/outputs", ws).Body.String(), x.spent)

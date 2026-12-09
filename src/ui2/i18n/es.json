@@ -1,5 +1,7 @@
 {
   "app.name": "Billetera Skycoin",
+  "backup.browser-folder": "Estas billeteras se guardan en este navegador, no en una carpeta del disco. Guarda cada semilla en un lugar seguro: es la única forma de recuperar una billetera si este navegador pierde sus datos.",
+  "backup.download-addresses": "Descargar direcciones",
   "backup.err-seed-api": "El nodo no muestra semillas. Inícielo con el conjunto de API INSECURE_WALLET_SEED para permitirlo.",
   "backup.folder": "Directorio de billeteras",
   "backup.hide-seed": "Ocultar semilla",

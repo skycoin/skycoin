@@ -1,11 +1,12 @@
 # Removing the Angular explorer
 
-`skycoin explorer` serves two explorer UIs. The server rendered one
-(`src/explorerui`, templ and htmx) is the default at `/` and `/app/...`. The
-Angular explorer in `explorer/` is served at `/angular/` from its committed
-build `explorer/dist`, embedded by `explorer/explorer.go`. Old `/ui2/...`
-URLs redirect to the root and `/classic/...` to `/angular/...`. Both UIs use
-the same `/app/...` paths, so links into the explorer work in either.
+`skycoin explorer` serves the server rendered explorer (`src/explorerui`,
+templ and htmx) at `/` and `/app/...`. Since stage 4 it no longer serves the
+Angular explorer in `explorer/`, whose source and committed build
+`explorer/dist` stay until stage 5. Old `/ui2/...` URLs redirect to the root,
+and `/angular/...` and `/classic/...` redirect to the ui2 page of the same
+route. Both UIs used the same `/app/...` paths, so links into the explorer
+keep working.
 
 This file is the checklist for removing the Angular explorer. Tick a line in
 the pull request that does it. The parity table says what ui2 still lacks, and
@@ -55,10 +56,10 @@ the live site also come from the Angular build.
 - [x] Port the browser e2e suite to ui2. `src/explorerui/integration` makes
   the checks of `explorer/test/specs` as Go tests over the ui2 HTML, against
   the pinned blockchain-180 database. `ci-scripts/explorer-e2e.sh` runs them
-  (`make test-explorer-e2e`, CI step "Explorer e2e"). The old specs still run
+  (`make test-explorer-e2e`, CI step "Explorer e2e"). The old specs ran
   against `/angular` with `explorer-e2e.sh angular`
   (`make test-explorer-e2e-angular`, CI step "Explorer e2e, Angular") until
-  stage 5.
+  stage 4 turned `/angular` into a redirect.
 
 No user facing feature that explorer.skycoin.com relies on is missing. See
 Blocking gaps below.
@@ -78,17 +79,23 @@ Blocking gaps below.
 
 ### Stage 4. Remove the fallbacks to Angular
 
-- [ ] `explorerui.Options.Classic`, `Page.Classic`, the footer link and the
+- [x] `explorerui.Options.Classic`, `Page.Classic`, the footer link and the
   `ui2.classic` keys in `src/explorerui/i18n`.
-- [ ] `cmd/explorer/commands/angular.go` (`angularHandler`, `angularPrefix`,
+- [x] `cmd/explorer/commands/angular.go` (`angularHandler`, `angularPrefix`,
   the injected "New explorer" button) and the `/` fallback to Angular files
-  in `root.go`. Keep `/angular/...` and `/classic/...` as 301 redirects to the
-  same path at the root, as `/ui2/` is, for bookmarks.
-- [ ] The `--files-folder` flag (`uiFilesFolder`), which only serves an
-  Angular build. Keep it as a no-op for one release so unit files do not fail.
-- [ ] Keep the explorer JSON API (`/api/...`, `apiEndpoints`), `api.html`,
+  in `root.go`. Paths no page has get the ui2 404 page. `/angular/...` and
+  `/classic/...` are 301 redirects to the ui2 page of the same Angular route
+  (`angular_redirect.go`, `TestAngularRedirects`). A path segment outside
+  `[A-Za-z0-9_-]` ends the route, and an unknown route goes to `/`.
+- [x] The `--files-folder` flag (`uiFilesFolder`), which only served an
+  Angular build. It is hidden, deprecated and does nothing. Remove it after
+  the first release that has this change.
+- [x] Keep the explorer JSON API (`/api/...`, `apiEndpoints`), `api.html`,
   `/api/docs` and the `/block/`, `/transaction/`, `/address/` redirects. They
   are not Angular and outside users call them.
+- [x] The `angular` suite of `ci-scripts/explorer-e2e.sh`,
+  `make test-explorer-e2e-angular` and the CI step "Explorer e2e, Angular",
+  which ran against `/angular`.
 
 ### Stage 5. Delete the Angular source, build and tooling
 
@@ -96,11 +103,9 @@ Blocking gaps below.
   `github.com/skycoin/skycoin/explorer`.
 - [ ] Makefile `EXPLORER_DIR`, and `explorer` out of `ANGULAR_UI_DIRS` and
   `UI_DIST_DIRS` (`install-deps-ui`, `lint-ui`, `test-ui`, `build-ui`,
-  `check-ui`, `check-onpush`), `test-explorer-e2e-angular`, and the
-  `dist/test-out` cleanup comment.
-- [ ] `explorer/test`, the `angular` suite of `ci-scripts/explorer-e2e.sh`,
-  the "Explorer e2e, Angular" step and the `explorer/package-lock.json` cache
-  path in `.github/workflows/ci.yml`. Keep the ui2 suite and its step.
+  `check-ui`, `check-onpush`), and the `dist/test-out` cleanup comment.
+- [ ] `explorer/test`, the WebdriverIO specs stage 4 stopped running, and the
+  `explorer/package-lock.json` cache path in `.github/workflows/ci.yml`.
 - [ ] `.github/dependabot.yml` `/explorer` npm entry and its comments.
 - [ ] `eslint.base.config.js` comment naming `/explorer`.
 - [ ] Docs: `explorer/README.md` is copied to `docs/clients/explorer.md` by
@@ -154,7 +159,7 @@ the node's `/api/v1` and `v2` paths when a node URL is set.
 | `search.xml` | OpenSearch, add the explorer as a search engine | | `search.xml`, `handler.go`, `/search.xml` | yes | |
 | `favicon.ico` | icon at `/favicon.ico` | | `static/favicon.ico`, `handler.go`, `/favicon.ico` | yes | |
 | `app.reuse-strategy.ts`, `dataValidityTime` | keep pages on back and forward, refresh after 60 s | | | n/a | server rendered pages and htmx refresh |
-| Angular "New explorer" button, ui2 footer "Classic view" | switch between the UIs | | `cmd/explorer/commands/angular.go`, `layout.templ` | n/a | goes in stage 4 |
+| Angular "New explorer" button, ui2 footer "Classic view" | switch between the UIs | | | n/a | removed in stage 4 |
 | `explorer/test/specs` | browser e2e over every page | | `src/explorerui/integration`, `ci-scripts/explorer-e2e.sh` | yes | Go tests over the HTML make every check the specs make. Not covered: htmx refresh, copy button, QR drawing, local time zone, which need a browser |
 
 ## Blocking gaps
@@ -182,17 +187,10 @@ removal itself needs.
 `explorer/`
 
 - `explorer/explorer.go` embeds `dist/*` as package
-  `github.com/skycoin/skycoin/explorer`. `cmd/explorer/commands/angular.go`
-  imports it.
-- `cmd/explorer/commands` is linked into `cmd/explorer`,
-  `cmd/skycoin-wallet/commands`, `cmd/release/commands`, and skywire's
-  `cmd/skycoin/commands/root.go` (`skywire skycoin explorer`, the binary that
-  runs explorer.skycoin.com). Every one of them carries `explorer/dist`.
-- `src/explorerui` `Options.Classic` and the footer link.
-- Makefile `EXPLORER_DIR`, `ANGULAR_UI_DIRS`, `UI_DIST_DIRS`,
-  `test-explorer-e2e-angular`.
-- `ci-scripts/explorer-e2e.sh angular`.
-- `.github/workflows/ci.yml` (node cache, the UI steps, Explorer e2e, Angular),
+  `github.com/skycoin/skycoin/explorer`. Since stage 4 no Go code imports it,
+  so no binary carries `explorer/dist`.
+- Makefile `EXPLORER_DIR`, `ANGULAR_UI_DIRS`, `UI_DIST_DIRS`.
+- `.github/workflows/ci.yml` (node cache, the UI steps),
   `.github/workflows/docs.yml`, `.github/dependabot.yml`,
   `eslint.base.config.js`.
 - `scripts/docs-prepare.py` and `mkdocs.yml` (`docs/clients/explorer.md`),

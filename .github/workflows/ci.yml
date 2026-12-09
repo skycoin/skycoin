@@ -107,24 +107,11 @@ jobs:
         run: make check-wasm
 
       # Reads every page of the server rendered explorer (src/explorerui) against
-      # a node using the pinned blockchain-180 database, with the same 100 checks
-      # the browser specs below make. The pages need no JavaScript, so Go tests
+      # a node using the pinned blockchain-180 database, with the 100 checks
+      # the old Angular browser specs made. The pages need no JavaScript, so Go tests
       # over the HTML cover them.
       - name: Explorer e2e
         run: make test-explorer-e2e
-
-      # The old browser specs against the Angular explorer at /angular. They go
-      # with it in stage 5 of docs/explorer-ui2-parity.md.
-      #
-      # It is not a guard against change-detection regressions specifically: the
-      # pinned dataset answers fast enough that a response can arrive inside the
-      # first change detection pass, so a component that never calls
-      # markForCheck can still render. The same broken build fails these specs
-      # against a mainnet node, where the richlist query takes ~1.8s. Catching
-      # that class of bug reliably needs a test that controls when the value
-      # arrives, not one that races the network.
-      - name: Explorer e2e, Angular
-        run: make test-explorer-e2e-angular
 
       # WebdriverIO for the two web wallet browser specs below.
       - name: Install web wallet e2e dependencies

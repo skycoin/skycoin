@@ -21,6 +21,14 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `make check-lang-zh` runs in CI and fails when an English text has no
   Chinese entry.
 
+### Removed
+
+- `skycoin explorer` no longer serves the Angular explorer. `/angular/...` and
+  `/classic/...` redirect to the same page of the server rendered explorer,
+  and paths no page has get its 404 page. The `--files-folder` flag is hidden
+  and does nothing, and it goes in the release after this one.
+  Operators: drop `--files-folder` from explorer unit files.
+
 ### Fixed
 
 - A node built without version -ldflags, such as `skywire skycoin daemon`,

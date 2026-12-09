@@ -161,9 +161,6 @@ templ Layout(title, desc string, noindex bool) {
 					</div>
 					<div class="footer-third-row">
 						<p>© skycoin.com</p>
-						if From(ctx).Classic != "" {
-							<p><a href={ templ.SafeURL(From(ctx).Classic) } hx-boost="false">{ T(ctx, "ui2.classic") }</a></p>
-						}
 						<p><a href="mailto:contact@skycoin.com">contact&#64;skycoin.com</a></p>
 					</div>
 				</div>

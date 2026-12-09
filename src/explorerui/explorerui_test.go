@@ -117,7 +117,7 @@ func get(t *testing.T, h http.Handler, path string) *httptest.ResponseRecorder {
 }
 
 func TestBlocksPage(t *testing.T) {
-	h := Handler(&stubNode{head: 25}, Options{Classic: "../"})
+	h := Handler(&stubNode{head: 25}, Options{})
 
 	w := get(t, h, "/app/blocks/1")
 	require.Equal(t, http.StatusOK, w.Code)
@@ -131,7 +131,6 @@ func TestBlocksPage(t *testing.T) {
 	require.NotContains(t, body, `href="app/block/15"`)
 	require.Contains(t, body, `hx-trigger="every 20s`)
 	require.Contains(t, body, `href="app/blocks/3">»`)
-	require.Contains(t, body, `href="../app/blocks/1"`, "the classic view link")
 
 	// 26 blocks make three pages, the last holding blocks 0 to 5.
 	body = get(t, h, "/app/blocks/9").Body.String()
@@ -476,4 +475,14 @@ func TestAddressHasSent(t *testing.T) {
 	defer srv.Close()
 	_, err := NewClient(srv.URL).AddressHasSent("bad")
 	require.True(t, notFound(err))
+}
+
+func TestNotFoundPage(t *testing.T) {
+	h := Handler(&stubNode{}, Options{})
+	for _, p := range []string{"/assets/main.js", "/index.html", "/app/nothing/here"} {
+		w := get(t, h, p)
+		require.Equal(t, http.StatusNotFound, w.Code, p)
+		require.Contains(t, w.Body.String(), "Page not found", p)
+		require.Contains(t, w.Body.String(), `name="robots" content="noindex"`, p)
+	}
 }

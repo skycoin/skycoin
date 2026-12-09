@@ -239,6 +239,11 @@ func TestStatic(t *testing.T) {
 		require.Equal(t, http.StatusOK, w.Code, name)
 		require.Contains(t, w.Header().Get("Cache-Control"), "immutable", name)
 	}
+	for path, typ := range map[string]string{"/search.xml": "text/xml", "/favicon.ico": "image/"} {
+		w := get(t, h, path)
+		require.Equal(t, http.StatusOK, w.Code, path)
+		require.Contains(t, w.Header().Get("Content-Type"), typ, path)
+	}
 }
 
 func TestCoins(t *testing.T) {

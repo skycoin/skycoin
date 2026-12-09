@@ -15,7 +15,7 @@ The wallet has its own checklist in [ui2-wallet-parity.md](ui2-wallet-parity.md)
 Its Angular source, `src/skycoin-web`, is a separate removal and is summarized
 at the end.
 
-Last audited against `develop` on 2026-12-08.
+Last audited against `develop` on 2026-12-09.
 
 ## Where explorer.skycoin.com comes from
 
@@ -28,8 +28,9 @@ updates its skywire binary. There is no Dockerfile or CI deploy for the
 explorer. The skycoin.com site only links to it.
 
 The live site already serves ui2 at `/` and the Angular explorer at
-`/angular/`. Requests for other root paths (`/search.xml`, `/favicon.ico`,
-`/assets/...`) fall through to the Angular build.
+`/angular/`. Other root paths (`/assets/...`) fall through to the Angular
+build. Until skywire takes this change, `/search.xml` and `/favicon.ico` on
+the live site also come from the Angular build.
 
 ## Stages
 
@@ -39,13 +40,15 @@ The live site already serves ui2 at `/` and the Angular explorer at
   explorerui. `TestTranslationsHaveEnglishKeys` checks them.
 - [x] Fonts, logos, language flags, social icons and `qrcode.min.js` in
   `src/explorerui/static`, served at `static/`.
-- [ ] `search.xml`. ui2 links `Root + "search.xml"`, which today comes from
-  `explorer/dist` through the `/` fallback in `cmd/explorer/commands/root.go`.
-  Embed it with explorerui or `cmd/explorer`.
-- [ ] `/favicon.ico` at the root. ui2 pages link `static/favicon.ico`, but
-  browsers and crawlers that ask for `/favicon.ico` get the Angular copy.
-- [ ] A test that serves `cmd/explorer` with no Angular build and fails when a
+- [x] `search.xml`, embedded with explorerui (`src/explorerui/search.xml`)
+  and served at the root by its handler, at the same URL as before.
+- [x] `/favicon.ico` at the root, served by explorerui from
+  `static/favicon.ico`.
+- [x] A test that serves `cmd/explorer` with no Angular build and fails when a
   ui2 page loads a file that is not embedded with ui2.
+  `TestUIRoutesWithoutAngular` fetches every icon, stylesheet, script, image,
+  font and the link preview image the pages load. Other root paths, such as
+  `/assets/...`, still fall through to the Angular build until stage 4.
 
 ### Stage 2. Close the parity gaps that block removal
 
@@ -144,8 +147,8 @@ the node's `/api/v1` and `v2` paths when a node URL is set.
 | DateFormatterComponent | readable dates | | `format.go` When | yes | UTC from the server, the reader's zone in the browser |
 | TransactionInfoComponent | first 10 inputs and outputs, load all | | `pages.templ` TxBox | yes | the rest behind a `<details>` |
 | LoadingComponent | loading and error messages | | `layout.templ` Message | yes | |
-| `search.xml` | OpenSearch, add the explorer as a search engine | | linked from `layout.templ` | partial | the file comes from `explorer/dist`. Blocking, stage 1 |
-| `favicon.ico` | icon at `/favicon.ico` | | `static/favicon.ico` | partial | the root path is the Angular copy |
+| `search.xml` | OpenSearch, add the explorer as a search engine | | `search.xml`, `handler.go`, `/search.xml` | yes | |
+| `favicon.ico` | icon at `/favicon.ico` | | `static/favicon.ico`, `handler.go`, `/favicon.ico` | yes | |
 | `app.reuse-strategy.ts`, `dataValidityTime` | keep pages on back and forward, refresh after 60 s | | | n/a | server rendered pages and htmx refresh |
 | Angular "New explorer" button, ui2 footer "Classic view" | switch between the UIs | | `cmd/explorer/commands/angular.go`, `layout.templ` | n/a | goes in stage 4 |
 | `explorer/test/specs` | browser e2e over every page | | none | no | runs only against `/angular`. Stage 2 |
@@ -155,15 +158,11 @@ the node's `/api/v1` and `v2` paths when a node URL is set.
 These are the things explorer.skycoin.com users would lose, or that the
 removal itself needs.
 
-1. `search.xml` is served from the Angular build. Browsers that added the
-   explorer as a search engine, and the OpenSearch link in every ui2 page,
-   break when `explorer/dist` goes.
-2. `/favicon.ico` at the root is the Angular copy.
-3. The only browser coverage of the explorer runs against the Angular pages.
+1. The only browser coverage of the explorer runs against the Angular pages.
    It has to cover ui2 before Angular goes, or deleting Angular deletes the
    explorer's e2e coverage with it.
-4. The web wallet e2e scripts use `explorer/`'s WebdriverIO install.
-5. explorer.skycoin.com only changes after a skywire skycoin bump and a binary
+2. The web wallet e2e scripts use `explorer/`'s WebdriverIO install.
+3. explorer.skycoin.com only changes after a skywire skycoin bump and a binary
    update on the `skycoin` host.
 
 ## Nice to have

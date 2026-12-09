@@ -172,52 +172,8 @@ var RootCmd = &cobra.Command{
 			if uiFilesFolder != "" {
 				log.Printf("Serving the Angular explorer from local folder: %s", uiFilesFolder)
 			}
-			angular := angularHandler()
 			ui := explorerui.Handler(explorerui.NewClient(skycoinAddr.String()), explorerui.Options{Classic: "angular/"})
-
-			// The server rendered explorer has / and the Angular paths. Other
-			// paths are Angular files, kept where its absolute links expect them.
-			gzipHandle("/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				if r.URL.Path == "/" {
-					ui.ServeHTTP(w, r)
-					return
-				}
-				angular.files.ServeHTTP(w, r)
-			}))
-			gzipHandle("/app/", ui)
-			gzipHandle("/static/", ui)
-			gzipHandle(angularPrefix, angular)
-
-			// /ui2/ held the server rendered explorer while it sat beside the
-			// Angular one, and /classic/ held the Angular one after.
-			movePrefix := func(from, to string) {
-				gzipHandle(from+"/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-					p := to + strings.TrimPrefix(r.URL.Path, from)
-					if r.URL.RawQuery != "" {
-						p += "?" + r.URL.RawQuery
-					}
-					http.Redirect(w, r, p, http.StatusMovedPermanently)
-				}))
-			}
-			movePrefix("/ui2", "")
-			movePrefix("/classic", "/angular")
-
-			// Backwards compatibility redirects
-			gzipHandle("/blocks", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				http.Redirect(w, r, "/", http.StatusMovedPermanently)
-			}))
-			redirectToApp := func(basePath string) {
-				gzipHandle(basePath, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-					block := r.URL.Path[len(basePath):]
-					path := fmt.Sprintf("/app%s%s", basePath, block)
-					http.Redirect(w, r, path, http.StatusMovedPermanently)
-				}))
-			}
-			redirectToApp("/block/")
-			redirectToApp("/transaction/")
-			redirectToApp("/address/")
-
-			gzipHandle("/api.html", http.HandlerFunc(htmlDocs))
+			uiRoutesAdd(gzipHandle, ui, angularHandler())
 		} else {
 			log.Println("Running in api-only mode (no GUI served)")
 		}
@@ -243,6 +199,57 @@ var RootCmd = &cobra.Command{
 			log.Println("Fatal:", err)
 		}
 	},
+}
+
+// uiRoutesAdd registers the server rendered explorer ui, the Angular explorer
+// beside it, api.html and the redirects from older paths.
+func uiRoutesAdd(handle func(string, http.Handler), ui http.Handler, angular angular) {
+	// The server rendered explorer has /, the Angular paths and the files
+	// browsers ask for at the root. Other paths are Angular files, kept where
+	// its absolute links expect them.
+	handle("/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/" {
+			ui.ServeHTTP(w, r)
+			return
+		}
+		angular.files.ServeHTTP(w, r)
+	}))
+	handle("/app/", ui)
+	handle("/static/", ui)
+	handle("/search.xml", ui)
+	handle("/favicon.ico", ui)
+	handle(angularPrefix, angular)
+
+	// /ui2/ held the server rendered explorer while it sat beside the
+	// Angular one, and /classic/ held the Angular one after.
+	movePrefix := func(from, to string) {
+		handle(from+"/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			p := to + strings.TrimPrefix(r.URL.Path, from)
+			if r.URL.RawQuery != "" {
+				p += "?" + r.URL.RawQuery
+			}
+			http.Redirect(w, r, p, http.StatusMovedPermanently) //nolint:gosec // a local path, and Redirect cleans a leading //
+		}))
+	}
+	movePrefix("/ui2", "")
+	movePrefix("/classic", "/angular")
+
+	// Backwards compatibility redirects
+	handle("/blocks", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/", http.StatusMovedPermanently)
+	}))
+	redirectToApp := func(basePath string) {
+		handle(basePath, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			block := r.URL.Path[len(basePath):]
+			path := fmt.Sprintf("/app%s%s", basePath, block)
+			http.Redirect(w, r, path, http.StatusMovedPermanently) //nolint:gosec // always below /app/
+		}))
+	}
+	redirectToApp("/block/")
+	redirectToApp("/transaction/")
+	redirectToApp("/address/")
+
+	handle("/api.html", http.HandlerFunc(htmlDocs))
 }
 
 // buildNodeURL converts a string to a *url.URL instance.

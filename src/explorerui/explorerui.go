@@ -19,7 +19,7 @@ import (
 //go:generate go run github.com/a-h/templ/cmd/templ@v0.3.1100 generate
 //go:generate goimports -w -local github.com/skycoin/skycoin .
 
-//go:embed static i18n
+//go:embed static i18n search.xml
 var embedded embed.FS
 
 func sub(dir string) fs.FS {

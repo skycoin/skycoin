@@ -14,7 +14,9 @@ import (
 // Options configure Handler.
 type Options struct {
 	// Root leads from where Handler is mounted to the explorer's root, which
-	// serves api.html and search.xml. Empty means "./".
+	// serves api.html and search.xml. Handler serves search.xml and
+	// favicon.ico at its mount point, so the root is normally where it is
+	// mounted. Empty means "./".
 	Root string
 	// Classic, when set, is the Angular explorer relative to the mount
 	// point. Every page then links to the same page there.
@@ -35,6 +37,15 @@ func Handler(n Node, o Options) http.Handler {
 	info := &nodeInfo{}
 	mux := http.NewServeMux()
 	mux.Handle("/static/", assets)
+	// Browsers and crawlers ask for these at the root, not below static/.
+	mux.HandleFunc("/search.xml", func(w http.ResponseWriter, r *http.Request) {
+		// The type by extension differs between systems, and darwin says application/xml.
+		w.Header().Set("Content-Type", "text/xml; charset=utf-8")
+		http.ServeFileFS(w, r, embedded, "search.xml")
+	})
+	mux.HandleFunc("/favicon.ico", func(w http.ResponseWriter, r *http.Request) {
+		http.ServeFileFS(w, r, assets, "favicon.ico")
+	})
 
 	page := func(f func(r *http.Request) (templ.Component, Status)) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {

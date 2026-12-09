@@ -24,38 +24,19 @@
 .PHONY: update-dep sync-upstream-develop
 .PHONY: install-linters format release clean-release clean-coverage dep-github-release
 .PHONY: docs-install docs-serve docs-build
-.PHONY: install-deps-ui build-ui build-ui help newcoin merge-coverage
+.PHONY: help newcoin merge-coverage
 .PHONY: install-deps-skydex-ui build-skydex-ui check-skydex-ui
 .PHONY: build build-skycoin build-skyhw build-skyhw-static
 .PHONY: test-skyhw test-skyhw-race lint-skyhw check-skyhw
 .PHONY: generate update-golden-files
 .PHONY: fuzz-base58 fuzz-encoder
-.PHONY: check-lang check-lang-es check-lang-zh
-.PHONY: install-deps-ui lint-ui test-ui build-ui check-ui check-onpush
 .PHONY: test-explorer-e2e test-web-wallet-joint-e2e test-web-wallet-send-e2e build-wasm check-wasm
 
 COIN ?= skycoin
 
-# The Angular front-end
-SKYCOIN_WEB_DIR = src/skycoin-web
 # Holds the wasm cipher the web wallet serves, one copy per toolchain
 SKYCOIN_LITE_DIR = src/skycoin-lite
 
-# The Angular front-ends that install-deps-ui, lint-ui, test-ui and build-ui
-# run over.
-ANGULAR_UI_DIRS = $(SKYCOIN_WEB_DIR)
-
-# Every front-end now has a unit suite that runs. src/skycoin-web's ~60 original
-# specs still import APIs Angular removed years ago and remain excluded from its
-# build (see src/skycoin-web/src/tsconfig.spec.json), but the project is no
-# longer without tests: the specs listed there run, so a change-detection
-# regression fails CI.
-ANGULAR_UI_TEST_DIRS = $(ANGULAR_UI_DIRS)
-
-# Production bundles that are committed to the repository.
-# src/skycoin-web/src/gui/dist is embedded into the Go binary, so a stale
-# bundle ships to users.
-UI_DIST_DIRS = $(SKYCOIN_WEB_DIR)/src/gui/dist
 # skydex-client trading UI: Vite builds straight into the Go embed dir
 # (cmd/skydex-client/commands/static, per its vite.config.js) — no separate copy step.
 SKYDEX_UI_DIR = cmd/skydex-client
@@ -263,32 +244,6 @@ docs-build: ## Stage doc sources and build the static documentation site into si
 	bash scripts/docs-prepare.sh
 	mkdocs build
 
-install-deps-ui:  ## Install the dependencies of every Angular front-end
-	@set -e; for d in $(ANGULAR_UI_DIRS); do \
-		echo "==> npm ci ($$d)"; \
-		(cd $$d && npm ci); \
-	done
-
-lint-ui:  ## Lint every Angular front-end
-	@set -e; for d in $(ANGULAR_UI_DIRS); do \
-		echo "==> npm run lint ($$d)"; \
-		(cd $$d && npm run lint); \
-	done
-
-check-lang-es: ## Check the Spanish translation of the wallet
-	cd $(SKYCOIN_WEB_DIR)/src/assets/i18n && node check.js es
-
-check-lang-zh: ## Check the Chinese translation of the wallet has every English key
-	cd $(SKYCOIN_WEB_DIR)/src/assets/i18n && node check.js zh
-
-check-lang: check-lang-es check-lang-zh
-
-test-ui:  ## Run the unit tests of the Angular front-ends that have a working suite
-	@set -e; for d in $(ANGULAR_UI_TEST_DIRS); do \
-		echo "==> npm run test ($$d)"; \
-		(cd $$d && npm run test); \
-	done
-
 test-explorer-e2e:  ## Run the explorer e2e tests against ui2 and the pinned blockchain database
 	./ci-scripts/explorer-e2e.sh
 
@@ -297,12 +252,6 @@ test-web-wallet-joint-e2e:  ## Create and co-sign a joint transaction through th
 
 test-web-wallet-send-e2e:  ## Send from a browser wallet through the ui2 pages, signed and unsigned, and check it keeps its change
 	COIN=$(COIN) ./ci-scripts/web-wallet-send-e2e.sh
-
-build-ui:  ## Build the production bundle of every Angular front-end
-	@set -e; for d in $(ANGULAR_UI_DIRS); do \
-		echo "==> npm run build ($$d)"; \
-		(cd $$d && npm run build); \
-	done
 
 # TinyGo used to build the wasm cipher. It must be one that records build
 # information: upstream TinyGo writes no vcs.* settings and no module version,
@@ -338,20 +287,6 @@ build-wasm:  ## Rebuild the skycoin-lite wasm cipher (needs go and a stamping ti
 
 check-wasm:  ## Fail if a committed wasm was built from a dirty working tree
 	node ci-scripts/check-wasm-version.js
-
-check-onpush:  ## Fail if an OnPush component has an unmarked asynchronous callback
-	node ci-scripts/check-onpush-marks.js $(addsuffix /src,$(ANGULAR_UI_DIRS))
-
-check-ui: build-ui  ## Fail if any committed Angular bundle is stale vs a fresh build
-	@git diff --quiet -- $(UI_DIST_DIRS) && git diff --quiet --cached -- $(UI_DIST_DIRS) \
-		&& test -z "$$(git ls-files --others --exclude-standard -- $(UI_DIST_DIRS))" || { \
-		echo "ERROR: a committed Angular production bundle is stale."; \
-		echo "Run 'make build-ui' and commit the result."; \
-		git --no-pager diff --stat -- $(UI_DIST_DIRS); \
-		git ls-files --others --exclude-standard -- $(UI_DIST_DIRS); \
-		exit 1; \
-	}
-	@echo "Committed Angular bundles are up to date."
 
 
 # skydex-client trading UI (React/Vite, embedded via //go:embed static)

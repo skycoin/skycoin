@@ -54,7 +54,7 @@ MAPPING = {
     "src/daemon/pex/README.md": "packages/daemon-pex.md",
     "src/daemon/gnet/README.md": "packages/daemon-gnet.md",
     # Clients
-    "src/skycoin-web/README.md": "clients/web.md",
+    "cmd/skycoin-web/README.md": "clients/web.md",
     "src/skycoin-lite/README.md": "clients/lite.md",
 }
 

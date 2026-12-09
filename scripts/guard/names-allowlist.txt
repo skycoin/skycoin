@@ -25,7 +25,6 @@ src/hardware-wallet/firmware/embed.go:Get
 src/hardware-wallet/firmware/embed.go:Info
 src/hardware-wallet/skywallet/usb/bus.go:Info
 src/kvstorage/manager.go:Manager
-src/skycoin-web/src/gui/handler.go:Handler
 src/skydex/market/market.go:Conn.Do
 src/ui2/handler.go:Handler
 src/ui2/shared.go:Catalog.Get

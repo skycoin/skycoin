@@ -130,14 +130,7 @@ Browser  <-->  skycoin-web proxy  <-->  Skycoin/fibercoin nodes
 
 ## Frontend
 
-The Angular frontend source is at `src/skycoin-web/`. It is built and embedded into the Go binary via `src/skycoin-web/src/gui/`.
-
-To rebuild the frontend:
-
-```bash
-cd src/skycoin-web
-npx ng build --configuration production
-```
+The pages are ui2, in `src/ui2`. They are server rendered templ components with embedded static files, so there is no frontend build. The Angular wallet that was at `src/skycoin-web` is removed, and `/angular/` redirects to the matching ui2 page.
 
 To rebuild the WASM cryptographic modules (both Go and TinyGo variants):
 

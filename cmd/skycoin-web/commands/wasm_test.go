@@ -54,13 +54,12 @@ func TestCipherWasmIsNotLinkedByTheCommand(t *testing.T) {
 // is asserted here.
 func TestCipherWasmIsLinkedBySkycoinsOwnAssembly(t *testing.T) {
 	// Every skycoin build that serves the wallet. cmd/skycoin-wallet/commands
-	// covers the skycoin binary and the duplicate root skycoin.go; the other
-	// three are the standalone thin client, its src/ twin, and the combined
-	// release build.
+	// covers the skycoin binary and the duplicate root skycoin.go. The
+	// others are the standalone thin client, the combined release build and
+	// the coin binary.
 	for _, pkg := range []string{
 		"github.com/skycoin/skycoin/cmd/skycoin-wallet/commands",
 		"github.com/skycoin/skycoin/cmd/skycoin-web",
-		"github.com/skycoin/skycoin/src/skycoin-web",
 		"github.com/skycoin/skycoin/cmd/release/commands",
 		"github.com/skycoin/skycoin/cmd/skycoin",
 	} {

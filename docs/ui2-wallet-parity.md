@@ -2,7 +2,7 @@
 
 The node and `skycoin web` serve the server rendered wallet (`src/ui2`, templ
 and htmx) at the root. It replaced the Angular wallet (`src/skycoin-web`),
-which is no longer served: `/angular/...` redirects to the root with a 301,
+which is removed: `/angular/...` redirects to the root with a 301,
 and `static/ui2.js` opens the ui2 page of the Angular route in the fragment,
 so `/angular/#/settings/backup` lands on `backup`. The `/ui2/` paths the
 server rendered wallet was first served at redirect to the root too. This
@@ -121,3 +121,12 @@ node with an Etherscan-style indexer, such as a local devnet.
 
 The buy page used swaplab.cc, whose API no longer answers. It was removed from
 the Angular wallet too, and neither wallet has it.
+
+## Status
+
+Done. Of the 67 features above, none is missing. Three are partial in
+browser mode, each by design and explained in its row: load temporarily,
+removing a browser wallet's password, and the node URL. With that, the
+Angular wallet's source, bundle, npm tooling and CI steps are removed. Its
+WebdriverIO specs became Go tests in `src/ui2/integration`, run by
+`ci-scripts/web-wallet-joint-e2e.sh` and `ci-scripts/web-wallet-send-e2e.sh`.

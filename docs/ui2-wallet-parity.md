@@ -34,7 +34,7 @@ notes say what is not. missing: not started. n/a: does not apply in that mode.
 | address history and outputs links | wallet-detail | present | present | |
 | new address | wallet-options | present | present | |
 | scan for addresses | wallet-options | present | present | |
-| add bip44 account, addresses per account | wallet-detail | present | missing | browser wallets keep one account, as the Angular wallet's browser backend does |
+| add bip44 account, addresses per account | wallet-detail | present | present | browser: the next account is derived in the wasm cipher with the seed, and its used addresses are found 20 past the last one. A scan covers every account, and balance, send and sweep read them all. Derivation checked against the node wallet for accounts 0 to 2 |
 | rename | change-name | present | present | |
 | encrypt, decrypt | wallet-options | present | partial | by design ui2 never stores a browser wallet decrypted: it sets or changes the password but does not remove it |
 | delete | wallet-options | n/a | present | Angular only drops a node wallet from its list |

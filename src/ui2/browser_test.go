@@ -160,3 +160,32 @@ func TestBrowserCreateOptionsAndAppPassword(t *testing.T) {
 	body = postForm(h, "/bw/wallet/view", url.Values{"wallet": {jsonOf(t, w)}}).Body.String()
 	require.Contains(t, body, `data-bw-op="scan"`)
 }
+
+// A bip44 browser wallet with a second account shows its xpub, its own
+// address card, and the account in the new address form.
+func TestBrowserAccounts(t *testing.T) {
+	x := sendNode(t)
+	x.n.browser = true
+	h := Handler(x.n, Options{})
+	w := browserWallet(x)
+	w.Accounts = []BrowserAccount{{Index: 0, Name: "Account 0", XPub: "xpub-test"}, {Index: 1, Name: "Savings", XPub: "xpub-one"}}
+	w.Addresses = append(w.Addresses, BrowserAddress{Address: x.toFresh, Chain: "external", Index: 0, Account: 1})
+	ws, err := ParseBrowserWallets(jsonOf(t, []BrowserWallet{w}))
+	require.NoError(t, err)
+	require.Equal(t, uint32(1), ws[0].Addresses[3].Account)
+
+	body := postForm(h, "/bw/wallet/view", url.Values{"wallet": {jsonOf(t, w)}}).Body.String()
+	require.Contains(t, body, `data-copy="xpub-one"`)
+	require.Contains(t, body, "m/44'/8000'/1'")
+	require.Contains(t, body, "Savings")
+	main := body[strings.Index(body, `id="wallet-options"`):]
+	require.Contains(t, main, `data-bw-op="account"`)
+	require.Contains(t, main, `<select data-f="account"><option value="0">`)
+	require.Contains(t, main, `<option value="1">`)
+
+	// The account's address is in its own card, not in account 0's list.
+	accts := body[strings.Index(body, "<h2>Savings</h2>"):]
+	require.Contains(t, accts[:strings.Index(accts, `id="wallet-options"`)], x.toFresh)
+	list := body[strings.Index(body, `<h2>Addresses</h2>`):strings.Index(body, "<h2>Savings</h2>")]
+	require.NotContains(t, list, x.toFresh)
+}

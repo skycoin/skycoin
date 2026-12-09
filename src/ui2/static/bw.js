@@ -132,11 +132,15 @@
 		var s = { label: w.label || '', encrypted: !!w.encryptedSeed, addresses: [] };
 		if (w.temporary) s.temporary = true;
 		if (isBip44(w)) {
-			var a = w.accounts[0];
 			s.type = 'bip44';
-			s.xpub = a.accountXpubKey || '';
-			a.externalAddresses.forEach(function (e, i) { s.addresses.push({ address: e.address, chain: 'external', index: i }); });
-			a.changeAddresses.forEach(function (e, i) { s.addresses.push({ address: e.address, chain: 'change', index: i }); });
+			s.xpub = w.accounts[0].accountXpubKey || '';
+			s.accounts = [];
+			w.accounts.forEach(function (a) {
+				var n = a.index || 0;
+				s.accounts.push({ index: n, name: a.name || '', xpub: a.accountXpubKey || '' });
+				a.externalAddresses.forEach(function (e, i) { s.addresses.push({ address: e.address, chain: 'external', index: i, account: n }); });
+				a.changeAddresses.forEach(function (e, i) { s.addresses.push({ address: e.address, chain: 'change', index: i, account: n }); });
+			});
 		} else {
 			s.type = isHw(w) ? 'skywallet' : w.walletType || 'deterministic';
 			w.addresses.forEach(function (e, i) { s.addresses.push({ address: e.address, index: i }); });
@@ -273,16 +277,42 @@
 	function setError(text) { var e = $('bw-error'); if (e) e.textContent = text || ''; }
 	function setStatus(text) { var e = $('bw-status'); if (e) e.textContent = text || ''; }
 
+	// bip44Account is account index of a bip44 wallet, as it is stored.
+	function bip44Account(name, index, xpub, external, change) {
+		return {
+			name: name || 'Account ' + index, index: index, accountXpubKey: xpub,
+			externalAddresses: external.map(function (a) { return { address: a.address }; }),
+			changeAddresses: change.map(function (a) { return { address: a.address }; }),
+		};
+	}
+	// syncAddresses rebuilds the flat address list of a bip44 wallet from its
+	// accounts, each account's external then change addresses.
+	function syncAddresses(w) {
+		w.addresses = [];
+		w.accounts.forEach(function (a) { w.addresses = w.addresses.concat(a.externalAddresses, a.changeAddresses); });
+	}
 	function bip44Entry(label, xpub, external, change, encSeed, encPassphrase) {
-		var ext = external.map(function (a) { return { address: a.address }; });
-		var chg = change.map(function (a) { return { address: a.address }; });
 		var w = {
-			coinId: 0, needSeedConfirmation: false, label: label, addresses: ext.concat(chg), walletType: 'bip44',
-			accounts: [{ name: 'Account 0', index: 0, accountXpubKey: xpub, externalAddresses: ext, changeAddresses: chg }],
+			coinId: 0, needSeedConfirmation: false, label: label, walletType: 'bip44',
+			accounts: [bip44Account('Account 0', 0, xpub, external, change)],
 			encryptedSeed: encSeed,
 		};
+		syncAddresses(w);
 		if (encPassphrase) w.encryptedSeedPassphrase = encPassphrase;
 		return w;
+	}
+	// accountOf is account index of bip44 wallet w, or undefined.
+	function accountOf(w, index) {
+		return w.accounts.find(function (a) { return (a.index || 0) === index; });
+	}
+	// scanAccount finds the used addresses of a bip44 account from its xpub,
+	// after the first start[0] external and start[1] change ones, 20 at a time
+	// until a batch has none in use. keep is how many external ones to keep.
+	function scanAccount(c, xpub, start, keep) {
+		var xp = function (chain, from) {
+			return function (s, n) { return call(c, 'bip44XPubAddresses', [xpub, chain, from + s, n]); };
+		};
+		return Promise.all([scan(xp(0, start[0]), keep), scan(xp(1, start[1]), 0)]);
 	}
 
 	// save adds w to the stored list unless a wallet with its first address
@@ -439,13 +469,15 @@
 	function keysOf(c, w, sec, addrs) {
 		var keys = {};
 		if (isBip44(w)) {
-			var a = w.accounts[0], where = {};
-			a.externalAddresses.forEach(function (e, i) { where[e.address] = [0, i]; });
-			a.changeAddresses.forEach(function (e, i) { where[e.address] = [1, i]; });
+			var where = {};
+			w.accounts.forEach(function (a) {
+				a.externalAddresses.forEach(function (e, i) { where[e.address] = [0, i, a.index || 0]; });
+				a.changeAddresses.forEach(function (e, i) { where[e.address] = [1, i, a.index || 0]; });
+			});
 			addrs.forEach(function (addr) {
 				var p = where[addr];
 				if (!p) throw new Error(msg('mismatch'));
-				var d = call(c, 'bip44Addresses', [sec.seed, sec.passphrase, p[0], p[1], 1])[0];
+				var d = call(c, 'bip44Addresses', [sec.seed, sec.passphrase, p[0], p[1], 1, p[2]])[0];
 				if (d.address !== addr) throw new Error(msg('mismatch'));
 				keys[addr] = d.secret;
 			});
@@ -529,7 +561,7 @@
 				var a = w.accounts[0];
 				var changed = add(a.changeAddresses, fresh.change, fresh.changeAt);
 				if (!add(a.externalAddresses, fresh.receive, fresh.receiveAt) && !changed) return null;
-				w.addresses = a.externalAddresses.concat(a.changeAddresses);
+				syncAddresses(w);
 				return writeStored(list);
 			}
 			if (!add(w.addresses, fresh.change, fresh.changeAt)) return null;
@@ -737,11 +769,12 @@
 				return cipher().then(function (c) {
 					return change(function (w) {
 						if (isBip44(w)) {
-							var a = w.accounts[0];
+							var a = accountOf(w, parseInt(field(form, 'account') || '0', 10));
+							if (!a) throw new Error(msg('missing'));
 							call(c, 'bip44XPubAddresses', [a.accountXpubKey, 0, a.externalAddresses.length, n]).forEach(function (x) {
 								a.externalAddresses.push({ address: x.address });
 							});
-							w.addresses = a.externalAddresses.concat(a.changeAddresses);
+							syncAddresses(w);
 							return null;
 						}
 						var pw = field(form, 'password');
@@ -761,6 +794,25 @@
 					}, 'added&n=' + n);
 				});
 			},
+			// account adds the next bip44 account, as the node's new account
+			// does, and finds its used addresses keeping at least one.
+			account: function (form) {
+				var name = field(form, 'name').trim(), pw = field(form, 'password');
+				return cipher().then(function (c) {
+					return change(function (w) {
+						if (!isBip44(w)) throw new Error(msg('unsupported'));
+						return secretsOf(c, w, pw).then(function (sec) {
+							var index = 0;
+							w.accounts.forEach(function (a) { index = Math.max(index, (a.index || 0) + 1); });
+							var xpub = call(c, 'bip44AccountXPub', [sec.seed, sec.passphrase, index]);
+							return scanAccount(c, xpub, [0, 0], 1).then(function (r) {
+								w.accounts.push(bip44Account(name, index, xpub, r[0], r[1]));
+								syncAddresses(w);
+							});
+						});
+					}, 'account');
+				});
+			},
 			scan: function (form) {
 				return cipher().then(function (c) {
 					var found = 0;
@@ -771,16 +823,14 @@
 							return scan(function (s, n) { return derive(start + s, n); }, 0);
 						};
 						if (isBip44(w)) {
-							var a = w.accounts[0];
-							var xp = function (chain) {
-								return function (s, n) { return call(c, 'bip44XPubAddresses', [a.accountXpubKey, chain, s, n]); };
-							};
-							return Promise.all([more(xp(0), a.externalAddresses.length), more(xp(1), a.changeAddresses.length)]).then(function (r) {
-								r[0].forEach(function (x) { a.externalAddresses.push({ address: x.address }); });
-								r[1].forEach(function (x) { a.changeAddresses.push({ address: x.address }); });
-								w.addresses = a.externalAddresses.concat(a.changeAddresses);
-								found = r[0].length + r[1].length;
-							});
+							// Every account is scanned, as the node's scan does.
+							return Promise.all(w.accounts.map(function (a) {
+								return scanAccount(c, a.accountXpubKey, [a.externalAddresses.length, a.changeAddresses.length], 0).then(function (r) {
+									r[0].forEach(function (x) { a.externalAddresses.push({ address: x.address }); });
+									r[1].forEach(function (x) { a.changeAddresses.push({ address: x.address }); });
+									found += r[0].length + r[1].length;
+								});
+							})).then(function () { syncAddresses(w); });
 						}
 						var pw = field(form, 'password');
 						return secretsOf(c, w, pw).then(function (sec) {
@@ -1074,9 +1124,12 @@
 	// sweepAddrs are w's addresses with their place, as sweepPlan takes them.
 	function sweepAddrs(w) {
 		if (!isBip44(w)) return w.addresses.map(function (e) { return { address: e.address }; });
-		var a = w.accounts[0], out = [];
-		a.externalAddresses.forEach(function (e, i) { out.push({ address: e.address, child: i, bip44: true }); });
-		a.changeAddresses.forEach(function (e, i) { out.push({ address: e.address, change: true, child: i, bip44: true }); });
+		var out = [];
+		w.accounts.forEach(function (a) {
+			var n = a.index || 0;
+			a.externalAddresses.forEach(function (e, i) { out.push({ address: e.address, account: n, child: i, bip44: true }); });
+			a.changeAddresses.forEach(function (e, i) { out.push({ address: e.address, account: n, change: true, child: i, bip44: true }); });
+		});
 		return out;
 	}
 
@@ -1104,7 +1157,7 @@
 				var a = w.accounts[0];
 				if (a.externalAddresses.length !== f.index) throw new Error(msg('mismatch'));
 				a.externalAddresses.push({ address: f.address });
-				w.addresses = a.externalAddresses.concat(a.changeAddresses);
+				syncAddresses(w);
 				return writeStored(list);
 			}
 			if (w.addresses.length !== f.index) throw new Error(msg('mismatch'));
@@ -1263,7 +1316,7 @@
 				var fixed = [r.destination].concat((r.mappings || []).map(function (m) { return m.to; }))
 					.filter(function (d) { return d.kind === 'address'; }).map(function (d) { return d.address; });
 				return chainOf(addrs.map(function (a) { return a.address; }).concat(fixed)).then(function (ch) {
-					var bad = c.sweepCheck(JSON.stringify({ rule: r, addresses: addrs, sent: keys(ch.sent), accounts: isBip44(w) ? 1 : 0 }));
+					var bad = c.sweepCheck(JSON.stringify({ rule: r, addresses: addrs, sent: keys(ch.sent), accounts: isBip44(w) ? w.accounts.length : 0 }));
 					if (bad && bad.error) throw new Error(bad.error);
 					var all = sweepRules();
 					all[id] = r;
@@ -1343,13 +1396,14 @@
 						return false;
 					});
 					var req = {
-						rule: r, addresses: addrs, sent: keys(ch.sent), seen: keys(ch.seen), covered: covered, accounts: isBip44(w) ? 1 : 0,
+						rule: r, addresses: addrs, sent: keys(ch.sent), seen: keys(ch.seen), covered: covered, accounts: isBip44(w) ? w.accounts.length : 0,
 						outputs: ch.outputs.map(function (o) {
 							return { hash: o.hash, address: o.address, coins: droplets(o.coins), hours: o.calculated_hours, contested: !!ch.outgoing[o.hash] && covered.indexOf(o.hash) < 0 };
 						}),
 					};
 					var res = state.res = plan(c, req);
-					if (res.gap && res.gap['0'] && isBip44(w)) return fillGap(c, w, res.gap['0']).then(function () { busy = false; return pass(); });
+					var gapAt = isBip44(w) && res.gap ? keys(res.gap).find(function (k) { return res.gap[k] > 0; }) : undefined;
+					if (gapAt !== undefined) return fillGap(c, w, parseInt(gapAt, 10), res.gap[gapAt]).then(function () { busy = false; return pass(); });
 					state.paused = '';
 					if (!res.need) return finish(c, w, req, res);
 					var coins = String(res.coins).padStart(7, '0');
@@ -1427,17 +1481,18 @@
 			});
 		}
 
-		// fillGap stores n more receive addresses of a bip44 wallet whose
-		// xPub was shared, so a payment past the stored ones is seen.
-		function fillGap(c, w, n) {
-			var a = w.accounts[0];
+		// fillGap stores n more receive addresses of account acct of a bip44
+		// wallet whose xPub was shared, so a payment past the stored ones is seen.
+		function fillGap(c, w, acct, n) {
+			var a = accountOf(w, acct);
+			if (!a) return Promise.reject(new Error(msg('missing')));
 			var more = call(c, 'bip44XPubAddresses', [a.accountXpubKey, 0, a.externalAddresses.length, n]);
 			return withList(function (list) {
 				var x = list.filter(ours).find(function (y) { return firstAddress(y) === id; });
-				var xa = x.accounts[0];
-				if (xa.externalAddresses.length !== a.externalAddresses.length) return null;
+				var xa = x && accountOf(x, acct);
+				if (!xa || xa.externalAddresses.length !== a.externalAddresses.length) return null;
 				more.forEach(function (m) { xa.externalAddresses.push({ address: m.address }); });
-				x.addresses = xa.externalAddresses.concat(xa.changeAddresses);
+				syncAddresses(x);
 				return writeStored(list);
 			});
 		}

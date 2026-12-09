@@ -32,7 +32,7 @@
 .PHONY: fuzz-base58 fuzz-encoder
 .PHONY: check-lang check-lang-es check-lang-zh
 .PHONY: install-deps-ui lint-ui test-ui build-ui check-ui check-onpush
-.PHONY: test-explorer-e2e test-web-wallet-joint-e2e test-web-wallet-send-e2e build-wasm check-wasm
+.PHONY: test-explorer-e2e test-explorer-e2e-angular test-web-wallet-joint-e2e test-web-wallet-send-e2e build-wasm check-wasm
 
 COIN ?= skycoin
 
@@ -297,8 +297,11 @@ test-ui:  ## Run the unit tests of the Angular front-ends that have a working su
 	@# files". Remove it so `make test-ui && go build .` works in any order.
 	@for d in $(ANGULAR_UI_DIRS); do rm -rf "$$d/dist/test-out"; done
 
-test-explorer-e2e:  ## Run the explorer e2e tests against the pinned blockchain database
+test-explorer-e2e:  ## Run the explorer e2e tests against ui2 and the pinned blockchain database
 	./ci-scripts/explorer-e2e.sh
+
+test-explorer-e2e-angular:  ## Run the old browser specs against the Angular explorer and the pinned blockchain database
+	./ci-scripts/explorer-e2e.sh angular
 
 test-web-wallet-joint-e2e:  ## Create and co-sign a joint transaction in the web wallet in a browser, on a throwaway chain
 	COIN=$(COIN) ./ci-scripts/web-wallet-joint-e2e.sh

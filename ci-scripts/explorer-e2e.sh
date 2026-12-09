@@ -1,20 +1,34 @@
 #!/bin/bash
-# Runs the explorer e2e suite against a skycoin node using a pinned blockchain
+# Runs the explorer e2e tests against a skycoin node using a pinned blockchain
 # database.
 #
-# The specs in explorer/test/specs assert exact values (block hashes, address
-# balances, specific unconfirmed transactions), so they only pass against the
-# pinned dataset in src/api/integration/testdata/blockchain-180.db. Pointing
-# them at a live node makes the unconfirmed-transaction specs fail, because
-# those transactions change.
+# With no argument it runs the Go tests in src/explorerui/integration, which
+# read the server rendered explorer at the root. With "angular" it runs the old
+# WebdriverIO specs in explorer/test/specs against the Angular explorer at
+# /angular, until that is removed (docs/explorer-ui2-parity.md, stage 5).
+#
+# Both assert exact values (block hashes, address balances, specific
+# unconfirmed transactions), so they only pass against the pinned dataset in
+# src/api/integration/testdata/blockchain-180.db. Pointing them at a live node
+# makes the unconfirmed-transaction checks fail, because those transactions
+# change.
 #
 # The explorer is served by the skycoin binary itself rather than by `ng serve`:
 # `skycoin explorer` hosts the front-end and exposes the explorer-shaped API by
 # proxying to a node. The committed bundle in explorer/dist is used deliberately
-# so this exercises the artifact that actually ships. `make check-ui` separately
-# guarantees that bundle matches the sources.
+# so the Angular run exercises the artifact that actually ships. `make check-ui`
+# separately guarantees that bundle matches the sources.
 
 set -euo pipefail
+
+SUITE="${1:-ui2}"
+case "$SUITE" in
+  ui2 | angular) ;;
+  *)
+    echo "usage: $0 [ui2|angular]" >&2
+    exit 2
+    ;;
+esac
 
 # Absolute paths throughout: the wdio run below changes directory, and the exit
 # trap must still be able to find the binary it has to delete.
@@ -74,9 +88,14 @@ if [[ ! -f "$DB_PATH" ]]; then
   exit 1
 fi
 
-if [[ ! -f "$EXPLORER_DIST/index.html" ]]; then
-  echo "ERROR: $EXPLORER_DIST/index.html not found. Run 'make build-ui' first." >&2
-  exit 1
+# Only the Angular run serves explorer/dist from disk. ui2 is embedded.
+EXPLORER_FLAGS=()
+if [[ "$SUITE" == angular ]]; then
+  if [[ ! -f "$EXPLORER_DIST/index.html" ]]; then
+    echo "ERROR: $EXPLORER_DIST/index.html not found. Run 'make build-ui' first." >&2
+    exit 1
+  fi
+  EXPLORER_FLAGS=(--files-folder "$EXPLORER_DIST")
 fi
 
 NODE_PORT=$(find_free_port 8620)
@@ -117,7 +136,7 @@ echo "starting explorer on ${EXPLORER_ADDR}"
 "$BINARY" explorer \
   --node-addr "$NODE_ADDR" \
   --server-host "127.0.0.1:${EXPLORER_PORT}" \
-  --files-folder "$EXPLORER_DIST" \
+  ${EXPLORER_FLAGS[@]+"${EXPLORER_FLAGS[@]}"} \
   >"${DATA_DIR}/explorer.log" 2>&1 &
 EXPLORER_PID=$!
 
@@ -126,6 +145,13 @@ wait_for_http "${EXPLORER_ADDR}/" "explorer" || {
   exit 1
 }
 
-echo "running explorer e2e suite"
+if [[ "$SUITE" == ui2 ]]; then
+  echo "running the explorer e2e tests against ui2"
+  SKYCOIN_EXPLORER_E2E=1 SKYCOIN_EXPLORER_HOST="$EXPLORER_ADDR" \
+    go test -count=1 -v -timeout=5m ./src/explorerui/integration/...
+  exit 0
+fi
+
+echo "running the explorer e2e specs against the Angular explorer"
 cd explorer
 EXPLORER_PATH=/angular npx wdio run ./wdio-blockchain-180.conf.ts --baseUrl "$EXPLORER_ADDR"

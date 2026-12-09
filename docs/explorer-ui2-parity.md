@@ -52,12 +52,13 @@ the live site also come from the Angular build.
 
 ### Stage 2. Close the parity gaps that block removal
 
-- [ ] Port the browser e2e suite to ui2. `ci-scripts/explorer-e2e.sh` runs
-  `explorer/test/specs` (wdio, the pinned blockchain-180 database) against
-  `EXPLORER_PATH=/angular`, so the pages users see have no browser coverage.
-  ui2 has Go handler tests only (`src/explorerui/explorerui_test.go`). Either
-  point the specs at ui2 with new page objects, or assert the same values in
-  Go against blockchain-180.
+- [x] Port the browser e2e suite to ui2. `src/explorerui/integration` makes
+  the checks of `explorer/test/specs` as Go tests over the ui2 HTML, against
+  the pinned blockchain-180 database. `ci-scripts/explorer-e2e.sh` runs them
+  (`make test-explorer-e2e`, CI step "Explorer e2e"). The old specs still run
+  against `/angular` with `explorer-e2e.sh angular`
+  (`make test-explorer-e2e-angular`, CI step "Explorer e2e, Angular") until
+  stage 5.
 
 No user facing feature that explorer.skycoin.com relies on is missing. See
 Blocking gaps below.
@@ -93,10 +94,11 @@ Blocking gaps below.
   `github.com/skycoin/skycoin/explorer`.
 - [ ] Makefile `EXPLORER_DIR`, and `explorer` out of `ANGULAR_UI_DIRS` and
   `UI_DIST_DIRS` (`install-deps-ui`, `lint-ui`, `test-ui`, `build-ui`,
-  `check-ui`, `check-onpush`), `test-explorer-e2e`, and the
+  `check-ui`, `check-onpush`), `test-explorer-e2e-angular`, and the
   `dist/test-out` cleanup comment.
-- [ ] `ci-scripts/explorer-e2e.sh`, the "Explorer e2e" step and the
-  `explorer/package-lock.json` cache path in `.github/workflows/ci.yml`.
+- [ ] `explorer/test`, the `angular` suite of `ci-scripts/explorer-e2e.sh`,
+  the "Explorer e2e, Angular" step and the `explorer/package-lock.json` cache
+  path in `.github/workflows/ci.yml`. Keep the ui2 suite and its step.
 - [ ] `.github/dependabot.yml` `/explorer` npm entry and its comments.
 - [ ] `eslint.base.config.js` comment naming `/explorer`.
 - [ ] Docs: `explorer/README.md` is copied to `docs/clients/explorer.md` by
@@ -151,16 +153,15 @@ the node's `/api/v1` and `v2` paths when a node URL is set.
 | `favicon.ico` | icon at `/favicon.ico` | | `static/favicon.ico`, `handler.go`, `/favicon.ico` | yes | |
 | `app.reuse-strategy.ts`, `dataValidityTime` | keep pages on back and forward, refresh after 60 s | | | n/a | server rendered pages and htmx refresh |
 | Angular "New explorer" button, ui2 footer "Classic view" | switch between the UIs | | `cmd/explorer/commands/angular.go`, `layout.templ` | n/a | goes in stage 4 |
-| `explorer/test/specs` | browser e2e over every page | | none | no | runs only against `/angular`. Stage 2 |
+| `explorer/test/specs` | browser e2e over every page | | `src/explorerui/integration`, `ci-scripts/explorer-e2e.sh` | yes | Go tests over the HTML make every check the specs make. Not covered: htmx refresh, copy button, QR drawing, local time zone, which need a browser |
 
 ## Blocking gaps
 
 These are the things explorer.skycoin.com users would lose, or that the
 removal itself needs.
 
-1. The only browser coverage of the explorer runs against the Angular pages.
-   It has to cover ui2 before Angular goes, or deleting Angular deletes the
-   explorer's e2e coverage with it.
+1. Done in stage 2. The explorer e2e checks run against ui2 as Go tests, so
+   deleting Angular no longer deletes the explorer's e2e coverage.
 2. The web wallet e2e scripts use `explorer/`'s WebdriverIO install.
 3. explorer.skycoin.com only changes after a skywire skycoin bump and a binary
    update on the `skycoin` host.
@@ -186,10 +187,10 @@ removal itself needs.
   runs explorer.skycoin.com). Every one of them carries `explorer/dist`.
 - `src/explorerui` `Options.Classic` and the footer link.
 - Makefile `EXPLORER_DIR`, `ANGULAR_UI_DIRS`, `UI_DIST_DIRS`,
-  `test-explorer-e2e`.
-- `ci-scripts/explorer-e2e.sh`, and both web wallet e2e scripts for their
-  wdio install.
-- `.github/workflows/ci.yml` (node cache, the UI steps, Explorer e2e),
+  `test-explorer-e2e-angular`.
+- `ci-scripts/explorer-e2e.sh angular`, and both web wallet e2e scripts for
+  their wdio install.
+- `.github/workflows/ci.yml` (node cache, the UI steps, Explorer e2e, Angular),
   `.github/workflows/docs.yml`, `.github/dependabot.yml`,
   `eslint.base.config.js`.
 - `scripts/docs-prepare.py` and `mkdocs.yml` (`docs/clients/explorer.md`),

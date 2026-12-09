@@ -29,6 +29,7 @@ import (
 	"github.com/skycoin/skycoin/src/readable"
 	"github.com/skycoin/skycoin/src/skycoin-web/src/gui"
 	"github.com/skycoin/skycoin/src/ui2"
+	"github.com/skycoin/skycoin/src/ui2/cipherwasm"
 	"github.com/skycoin/skycoin/src/util/apputil"
 	"github.com/skycoin/skycoin/src/util/certutil"
 	"github.com/skycoin/skycoin/src/util/droplet"
@@ -566,7 +567,7 @@ func (c *Coin) createGUI(gw *api.Gateway, sweeper *sweep.Service, host string, q
 			config.WebWallet = wallet
 		}
 		config.UI2 = func(client *api.Client) http.Handler {
-			return ui2.Handler(client, ui2.Options{Build: gui.CipherWasmVersion})
+			return ui2.Handler(client, ui2.Options{Build: cipherwasm.Version})
 		}
 	}
 

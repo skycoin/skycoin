@@ -5,9 +5,9 @@ package wasmassets
 
 import (
 	wasmtinygo "github.com/skycoin/skycoin/src/skycoin-lite/wasm-tinygo"
-	"github.com/skycoin/skycoin/src/skycoin-web/src/gui"
+	"github.com/skycoin/skycoin/src/ui2/cipherwasm"
 )
 
 func init() {
-	gui.RegisterCipherWasm(wasmtinygo.WasmFileGz, wasmtinygo.WasmExecJS)
+	cipherwasm.Register(wasmtinygo.WasmFileGz, wasmtinygo.WasmExecJS)
 }

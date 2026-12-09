@@ -321,8 +321,7 @@ func NewNodeConfig(mode string, node fiber.NodeConfig) (NodeConfig, error) {
 		LaunchBrowser: false,
 		// Data directory holds app data
 		DataDirectory: node.DataDirectory,
-		// A skycoin-web build to serve in place of the embedded one
-		GUIDirectory: "",
+		GUIDirectory:  "",
 		// Logging
 		ColorLog:        true,
 		LogLevel:        "INFO",

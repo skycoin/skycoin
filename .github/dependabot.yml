@@ -27,24 +27,6 @@ updates:
         patterns:
           - "*"
 
-  # Skycoin web wallet
-  - package-ecosystem: npm
-    directory: "/src/skycoin-web"
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
-    groups:
-      skycoin-web-npm:
-        patterns:
-          - "*"
-    ignore:
-      # See the note on TypeScript majors at the bottom of this file.
-      - dependency-name: "typescript"
-        update-types: ["version-update:semver-major"]
-      # See the note on jasmine-core at the bottom of this file.
-      - dependency-name: "jasmine-core"
-        update-types: ["version-update:semver-major"]
-
   # SkyDEX trading UI (React/Vite)
   - package-ecosystem: npm
     directory: "/cmd/skydex-client"
@@ -55,26 +37,3 @@ updates:
       skydex-client-npm:
         patterns:
           - "*"
-
-# TypeScript majors are ignored for the Angular front-end (/src/skycoin-web).
-#
-# Angular pins a single TypeScript minor per major release: @angular/compiler-cli
-# 22.1.1 declares "typescript": ">=6.0 <6.1", so TypeScript 7 cannot be installed
-# alongside Angular 22. Dependabot would otherwise re-raise an unmergeable
-# typescript 6.0.x -> 7.x PR every week.
-#
-# Angular declined to widen the range for 22.x (angular/angular#69704 and #69719,
-# both closed as not planned). TypeScript 7 is the Go rewrite and does not yet
-# expose the stable programmatic API that Angular's template type-checker needs.
-#
-# Remove these ignore entries when upgrading to an Angular major that supports
-# TypeScript 7; check https://angular.dev/reference/versions for the mapping.
-
-# jasmine-core majors are ignored for /src/skycoin-web.
-#
-# jasmine-core 7 makes the `describe` global read-only, and zone.js/testing
-# (through 0.16.3) assigns to it, so the suites stop at load time. The app
-# needs zone.js/testing for its fakeAsync/waitForAsync specs.
-#
-# Remove these entries once a zone.js release supports jasmine 7, or the
-# specs move off fakeAsync.

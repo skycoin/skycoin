@@ -52,5 +52,5 @@ The one feature ui2 never took from Angular is pointing the browser at
 another node (`node/:url`), which explorer.skycoin.com does not need. Fiber
 coins rebrand the header and footer with `--files-folder`.
 
-The Angular wallet in `src/skycoin-web` is a separate removal. Its checklist is
+The Angular wallet in `src/skycoin-web` was removed separately. Its checklist is
 [ui2-wallet-parity.md](ui2-wallet-parity.md).

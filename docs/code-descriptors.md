@@ -76,7 +76,7 @@ existing system.
 
 | system | packages | layer |
 |---|---|---|
-| `ui.wallet` | `skycoin-web/src/gui`, `ui2/cipherwasm` (c1), `ui2` (c3), `src/skycoin-web`, `cmd/skycoin-web` (c4) | c1, c3, c4 |
+| `ui.wallet` | `ui2/cipherwasm` (c1), `ui2`, `ui2/integration` (c3), `cmd/skycoin-web` (c4) | c1, c3, c4 |
 | `ui.explorer` | `explorerui` (c3), `cmd/explorer` (c4) | c3, c4 |
 | `ui.dex` | `cmd/skydex-client/skydexui` | c3 |
 

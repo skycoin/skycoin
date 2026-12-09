@@ -61,6 +61,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Removed
 
+- The Angular wallet in `src/skycoin-web`, with its committed build, the
+  `gui` package that embedded it, its npm tooling and Dependabot entry, the
+  shared ESLint base, `ci-scripts/check-onpush-marks.js`,
+  `ci-scripts/web-wallet-check` and the `install-deps-ui`, `lint-ui`,
+  `test-ui`, `build-ui`, `check-ui`, `check-onpush` and `check-lang` make
+  targets. ui2 replaced it. The cipher wasm is in `src/ui2/cipherwasm`.
 - The WebdriverIO web wallet specs in `ci-scripts/wallet-e2e` and
   `make install-deps-wallet-e2e`. `make test-web-wallet-joint-e2e` and
   `make test-web-wallet-send-e2e` now run Go tests in `src/ui2/integration`

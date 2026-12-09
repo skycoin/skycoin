@@ -476,7 +476,7 @@ Read more about API sets here: https://github.com/skycoin/skycoin/blob/develop/s
 ### enable-gui
 
 Serve the wallet GUI over the `web-interface-addr` and `web-interface-port` on the
-root path `/`. The GUI is skycoin-web, the same wallet `skycoin web` serves, and it
+root path `/`. The GUI is ui2, the same wallet `skycoin web` serves, and it
 keeps the wallets in the node. It needs the `WALLET` API set; without it the GUI
 is off.
 

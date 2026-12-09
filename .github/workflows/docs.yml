@@ -30,7 +30,7 @@ on:
       - 'cmd/skycoin-cli/README.md'
       - 'src/cipher/**/README.md'
       - 'src/daemon/**/README.md'
-      - 'src/skycoin-web/README.md'
+      - 'cmd/skycoin-web/README.md'
       - 'src/skycoin-lite/README.md'
       - 'electron/README.md'
   pull_request:
@@ -50,7 +50,7 @@ on:
       - 'cmd/skycoin-cli/README.md'
       - 'src/cipher/**/README.md'
       - 'src/daemon/**/README.md'
-      - 'src/skycoin-web/README.md'
+      - 'cmd/skycoin-web/README.md'
       - 'src/skycoin-lite/README.md'
       - 'electron/README.md'
   workflow_dispatch:

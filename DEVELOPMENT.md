@@ -335,24 +335,19 @@ The configuration is handled in `cmd/skycoin/skycoin.go`
 
 ### Wallet GUI Development
 
-The compiled wallet source should be checked in to the repo, so that others do not need to install node to run the software.
-
-Instructions for doing this:
-
-[Wallet GUI Development README](src/skycoin-web/README.md)
+The wallet is ui2, in `src/ui2`. Its pages are templ components and its static files are embedded, so there is no node build. After editing a `.templ` file, run `templ generate` and commit the generated `_templ.go` file.
 
 #### Translations
 
-You can find information about how to work with translation files in the [Translations README](./src/skycoin-web/src/assets/i18n/README.md).
+The catalogs are `src/ui2/i18n/{en,es,zh}.json`. `TestCatalogsMatch` in `src/ui2` fails when a catalog lacks a key the English one has.
 
 ### Releases
 
 #### Update the version
 
 0. If the `master` branch has commits that are not in `develop` (e.g. due to a hotfix applied to `master`), merge `master` into `develop`
-0. Make sure the translations are up to date. See the [i18n README](./src/skycoin-web/src/assets/i18n/README.md) for instructions on how to update translations and how to check if they are up to date.
-0. Compile the `src/skycoin-web/src/gui/dist/` to make sure that it is up to date (see [Wallet GUI Development README](src/skycoin-web/README.md))
-0. Update version strings to the new version in the following files: `src/cli/cli.go`, `src/skycoin-web/src/current-skycoin.json`, `src/cli/integration/testdata/status*.golden`, `template/coin.template`, `README.md` files .
+0. Make sure the translations in `src/ui2/i18n` are up to date.
+0. Update version strings to the new version in the following files: `src/cli/cli.go`, `src/cli/integration/testdata/status*.golden`, `template/coin.template`, `README.md` files .
 0. If changes require a new database verification on the next upgrade, update `src/skycoin/skycoin.go`'s `DBVerifyCheckpointVersion` value
 0. Update `CHANGELOG.md`: move the "unreleased" changes to the version and add the date
 0. Update the files in https://github.com/skycoin/repo-info by following the [metadata update procedure](https://github.com/skycoin/repo-info/#updating-skycoin-repository-metadate),
@@ -371,8 +366,8 @@ For example, `v0.20.0` becomes `v0.20.1`, for minor fixes.
 
 #### Check the translations
 
-Run `make check-lang` to check if the translation files of the UI are updated. If there is any error running
-that command, one or more translation files may need to be updated. For more information, check the
+Run `go test ./src/ui2 -run TestCatalogsMatch` to check that every catalog has the English keys. If it fails,
+one or more files in `src/ui2/i18n` need the missing texts. For more information, check the
 [translations](#translations) section.
 
 #### Pre-release testing

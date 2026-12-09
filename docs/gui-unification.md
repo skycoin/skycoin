@@ -1,5 +1,9 @@
 # One wallet GUI
 
+This plan is finished and then superseded. ui2 (`src/ui2`) replaced both Angular
+wallets, and `src/skycoin-web` is removed. See
+[ui2-wallet-parity.md](ui2-wallet-parity.md). The rest of this note is history.
+
 The node GUI and skycoin-web are two Angular 22 apps that do the same job. This
 note records how far apart they are and the plan for replacing both with one.
 

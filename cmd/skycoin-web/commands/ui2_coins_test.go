@@ -150,7 +150,7 @@ func newCoinRig(t *testing.T) coinRig {
 	}
 	mux := http.NewServeMux()
 	routeCoins(mux, table, newCustomCoins(table), newNodeChoices(table, nil), coins)
-	mountUIs(mux, initGUIFS())
+	mountUIs(mux)
 	return coinRig{h: mux, btc: fb, ethTxs: &sent}
 }
 

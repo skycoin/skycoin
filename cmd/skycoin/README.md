@@ -153,7 +153,7 @@ Usage:
   -genesis-timestamp uint
     	genesis block timestamp (default 1426562704)
   -gui-dir string
-    	serve the wallet GUI from this skycoin-web build directory instead of the embedded one
+    	Deprecated, does nothing
   -help
     	Show help
   -host-whitelist string
@@ -494,9 +494,8 @@ The timestamp of the genesis block. This is used to reconstruct the genesis, whi
 
 ### gui-dir
 
-A skycoin-web build directory (`src/skycoin-web/src/gui/dist`) to serve in place
-of the wallet GUI embedded in the binary. Use it to try a GUI change without
-rebuilding the node.
+Deprecated and does nothing. It served an Angular wallet build, which is
+gone. Remove it from unit files; it goes after the next release.
 
 ### host-whitelist
 

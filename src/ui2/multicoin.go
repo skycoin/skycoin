@@ -40,6 +40,7 @@ func newMultiCoin(base Node, o Options) *multiCoin {
 	m.own = http.NewServeMux()
 	m.own.Handle("/static/", assets)
 	m.own.HandleFunc("/favicon.ico", faviconServe)
+	cipherRoutesAdd(m.own)
 	m.own.HandleFunc("/build", serveBuild(o))
 	m.own.HandleFunc("/coins", m.coinsPage)
 	m.own.HandleFunc("/coins/endpoints", m.endpointsPage)
@@ -72,7 +73,7 @@ func (m *multiCoin) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	sort.SliceStable(all, func(i, j int) bool { return all[i].ID < all[j].ID })
 	cur := pick(r, all)
 	r = r.WithContext(context.WithValue(r.Context(), coinsKey{}, &coinState{cur: cur, all: all}))
-	if r.URL.Path == "/coins" || r.URL.Path == "/build" || r.URL.Path == "/favicon.ico" || strings.HasPrefix(r.URL.Path, "/coins/") || strings.HasPrefix(r.URL.Path, "/static/") {
+	if hostPath(r.URL.Path) {
 		m.own.ServeHTTP(w, r)
 		return
 	}
@@ -290,4 +291,19 @@ func (m *multiCoin) nodesPage(w http.ResponseWriter, r *http.Request) {
 	default:
 		http.Error(w, http.StatusText(http.StatusMethodNotAllowed), http.StatusMethodNotAllowed)
 	}
+}
+
+// hostPath says whether p is one of the host's own paths rather than a page
+// of the current coin.
+func hostPath(p string) bool {
+	switch p {
+	case "/coins", "/build", "/favicon.ico":
+		return true
+	}
+	for _, prefix := range []string{"/coins/", "/static/", "/assets/scripts/"} {
+		if strings.HasPrefix(p, prefix) {
+			return true
+		}
+	}
+	return false
 }

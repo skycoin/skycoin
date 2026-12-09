@@ -68,7 +68,6 @@ templ Layout(title, nav string) {
 							}
 						</select>
 						<button class="icon-btn" type="button" data-theme-toggle title={ T(ctx, "ui2.theme") } aria-label={ T(ctx, "ui2.theme") }><span class="mi">brightness_6</span></button>
-						<a class="btn sm" href={ templ.URL(From(ctx).Classic) }>{ T(ctx, "ui2.classic") }</a>
 					</div>
 				</div>
 			</header>
@@ -98,7 +97,7 @@ templ ErrorBox(msg string) {
 templ WalletAPIOff() {
 	<div class="alert warn">
 		<p>{ T(ctx, "wallets.api-off") }</p>
-		<p><a class="btn primary" href={ templ.URL(From(ctx).Classic) }>{ T(ctx, "ui2.classic") }</a></p>
+		<p><a class="btn primary" href="./">{ T(ctx, "nav.wallets") }</a></p>
 	</div>
 }
 

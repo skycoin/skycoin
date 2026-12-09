@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"io/fs"
 	"log"
 	"net"
 	"net/http"
@@ -27,7 +26,6 @@ import (
 	"github.com/skycoin/skycoin/src/electrum"
 	"github.com/skycoin/skycoin/src/fiber"
 	"github.com/skycoin/skycoin/src/readable"
-	"github.com/skycoin/skycoin/src/skycoin-web/src/gui"
 	"github.com/skycoin/skycoin/src/wallet"
 )
 
@@ -40,7 +38,7 @@ var (
 	socks5Proxy   string
 	noListen      bool
 
-	guiDir string // custom GUI directory, overrides embedded GUI
+	guiDir string // Deprecated no-op, see the --gui-dir flag
 
 	// Profiling flags
 	pprofMode string
@@ -202,7 +200,10 @@ func init() {
 	RootCmd.Flags().StringArrayVarP(&walletDirs, "wallet-dir", "w", nil, "Local wallet directory (e.g. ~/.skycoin/wallets)")
 	RootCmd.Flags().BoolVar(&enableSeedAPI, "enable-seed-api", false, "Enable the wallet seed API (requires --wallet-dir)")
 	RootCmd.Flags().StringVar(&socks5Proxy, "socks5-proxy", "", "SOCKS5 proxy for node connections (e.g. socks5://127.0.0.1:4443)")
-	RootCmd.Flags().StringVarP(&guiDir, "gui-dir", "g", "", "Custom GUI directory (overrides embedded GUI)")
+	// --gui-dir served an Angular build, which is gone. It is a no-op so unit
+	// files keep working. Remove it after the first release that has this.
+	RootCmd.Flags().StringVarP(&guiDir, "gui-dir", "g", "", "Deprecated, does nothing")
+	RootCmd.Flags().MarkDeprecated("gui-dir", "it does nothing since the Angular wallet was removed") //nolint:errcheck,gosec // the flag is defined above
 	RootCmd.Flags().BoolVar(&noListen, "no-listen", false, "Open no port; serve only through an embedding program's Mount")
 
 	// Profiling flags
@@ -517,20 +518,6 @@ func mapWalletsToCoin(coins []*discoveredCoin, wltServices []*wallet.Service, bt
 	return coinWltServices, btcHandlers
 }
 
-// initGUIFS returns the GUI filesystem, either from a custom directory or embedded.
-func initGUIFS() fs.FS {
-	if guiDir != "" {
-		log.Printf("Serving GUI from local folder: %s", guiDir)
-		return os.DirFS(guiDir)
-	}
-	log.Println("Serving embedded GUI")
-	guiFS, err := fs.Sub(gui.DistFS, "dist")
-	if err != nil {
-		log.Fatalf("Failed to get dist subdirectory: %v", err)
-	}
-	return guiFS
-}
-
 // parseCoinPath parses a "/coin/{index}/api/{sub}" request path into the coin
 // index string and the API sub-path (with leading slash, e.g. "/v1/health").
 // The web wallet runs on net/http (not gin) so it also builds under TinyGo; this
@@ -592,10 +579,9 @@ func serve(ctx context.Context) error {
 	if err := nodes.load(); err != nil {
 		log.Printf("[COIN] Ignoring the saved nodes: %v", err)
 	}
-	guiFS := initGUIFS()
 
 	routeCoins(mux, table, custom, nodes, coins)
-	mountUIs(mux, guiFS)
+	mountUIs(mux)
 
 	addr := fmt.Sprintf("%s:%d", host, port)
 	fmt.Printf("Skycoin Web Wallet starting...\n")

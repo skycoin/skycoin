@@ -27,7 +27,6 @@ import (
 	"github.com/skycoin/skycoin/src/kvstorage"
 	"github.com/skycoin/skycoin/src/params"
 	"github.com/skycoin/skycoin/src/readable"
-	"github.com/skycoin/skycoin/src/skycoin-web/src/gui"
 	"github.com/skycoin/skycoin/src/ui2"
 	"github.com/skycoin/skycoin/src/ui2/cipherwasm"
 	"github.com/skycoin/skycoin/src/util/apputil"
@@ -557,15 +556,6 @@ func (c *Coin) createGUI(gw *api.Gateway, sweeper *sweep.Service, host string, q
 	// -enable-gui and -web-wallet serve the same wallet. With the WALLET API set
 	// it keeps the wallets in the node, and without it in the browser.
 	if c.config.Node.EnableGUI || c.config.Node.WebWallet {
-		if dir := c.config.Node.GUIDirectory; dir != "" {
-			config.WebWallet = gui.HandlerFS(os.DirFS(dir))
-		} else {
-			wallet, err := gui.Handler()
-			if err != nil {
-				return nil, err
-			}
-			config.WebWallet = wallet
-		}
 		config.UI2 = func(client *api.Client) http.Handler {
 			return ui2.Handler(client, ui2.Options{Build: cipherwasm.Version})
 		}

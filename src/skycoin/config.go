@@ -127,7 +127,7 @@ type NodeConfig struct {
 
 	// Data directory holds app data
 	DataDirectory string
-	// GUI directory contains assets for the HTML interface
+	// Deprecated: GUIDirectory served an Angular build, which is gone. It is ignored.
 	GUIDirectory string
 
 	// Timeouts for the HTTP listener
@@ -504,13 +504,6 @@ func (c *Config) initDirectories() error {
 		}
 	}
 
-	if (c.Node.EnableGUI || c.Node.WebWallet) && c.Node.GUIDirectory != "" {
-		c.Node.GUIDirectory, err = file.ResolveResourceDirectory(c.Node.GUIDirectory)
-		if err != nil {
-			return fmt.Errorf("gui directory: %w", err)
-		}
-	}
-
 	return nil
 }
 
@@ -796,7 +789,10 @@ func (c *NodeConfig) RegisterFlags(cmd *cobra.Command) {
 	cmd.Flags().BoolVar(&c.ColorLog, "color-log", c.ColorLog, "Add terminal colors to log output")
 	cmd.Flags().BoolVar(&c.DisablePingPong, "no-ping-log", c.DisablePingPong, `disable "reply to ping" and "received pong" debug log messages`)
 	cmd.Flags().BoolVar(&c.LogToFile, "logtofile", c.LogToFile, "log to file")
-	cmd.Flags().StringVar(&c.GUIDirectory, "gui-dir", c.GUIDirectory, "serve the wallet GUI from this skycoin-web build directory instead of the embedded one")
+	// -gui-dir served an Angular build, which is gone. It is a no-op so unit
+	// files keep working. Remove it after the first release that has this.
+	cmd.Flags().StringVar(&c.GUIDirectory, "gui-dir", c.GUIDirectory, "Deprecated, does nothing")
+	cmd.Flags().MarkDeprecated("gui-dir", "it does nothing since the Angular wallet was removed") //nolint:errcheck,gosec // the flag is defined above
 
 	cmd.Flags().BoolVar(&c.VerifyDB, "verify-db", c.VerifyDB, "check the database for corruption")
 	cmd.Flags().BoolVar(&c.ResetCorruptDB, "reset-corrupt-db", c.ResetCorruptDB, "reset the database if corrupted, and continue running instead of exiting")

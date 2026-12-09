@@ -1,12 +1,16 @@
 package ui2
 
 import (
+	"bytes"
+	"compress/gzip"
 	"net/http"
 	"regexp"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/skycoin/skycoin/src/ui2/cipherwasm"
 )
 
 // TestOwnAssets fetches every file a page and its stylesheet load from the
@@ -50,4 +54,30 @@ func TestOwnAssets(t *testing.T) {
 	rr := get(t, h, "/favicon.ico")
 	require.Equal(t, http.StatusOK, rr.Code)
 	require.Equal(t, get(t, h, "/static/favicon.ico").Body.String(), rr.Body.String())
+}
+
+func TestCipherRoutes(t *testing.T) {
+	var gz bytes.Buffer
+	zw := gzip.NewWriter(&gz)
+	_, err := zw.Write([]byte("\x00asm"))
+	require.NoError(t, err)
+	require.NoError(t, zw.Close())
+	cipherwasm.Register(gz.Bytes(), []byte("// loader"))
+	defer cipherwasm.Register(nil, nil)
+	h := Handler(testNode(), Options{Classic: "ignored/"})
+	rr := get(t, h, "/assets/scripts/wasm_exec.js")
+	require.Equal(t, http.StatusOK, rr.Code)
+	require.Equal(t, "// loader", rr.Body.String())
+	require.Equal(t, "\x00asm", get(t, h, "/assets/scripts/skycoin-lite.wasm").Body.String())
+
+	body := get(t, h, "/").Body.String()
+	require.NotContains(t, body, "ignored/", "the Angular wallet is gone, so Classic is not linked")
+	require.NotContains(t, body, "angular/")
+
+	for p, own := range map[string]bool{
+		"/coins": true, "/coins/nodes": true, "/favicon.ico": true, "/static/ui2.css": true,
+		"/assets/scripts/wasm_exec.js": true, "/": false, "/send": false, "/assets/x": false,
+	} {
+		require.Equal(t, own, hostPath(p), p)
+	}
 }

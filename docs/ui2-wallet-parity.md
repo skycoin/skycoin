@@ -1,11 +1,12 @@
 # ui2 wallet parity
 
-The node and `skycoin web` serve two wallet GUIs. The server rendered one
-(`src/ui2`, templ and htmx) is the default, at the root. The Angular wallet
-(`src/skycoin-web`, built with its base at `/angular/`) is kept at `/angular/`,
-and the `/ui2/` paths the server rendered one was first served at redirect to
-the root. This table tracks how far ui2 is from the Angular wallet, and each
-PR that ports an area updates it.
+The node and `skycoin web` serve the server rendered wallet (`src/ui2`, templ
+and htmx) at the root. It replaced the Angular wallet (`src/skycoin-web`),
+which is no longer served: `/angular/...` redirects to the root with a 301,
+and `static/ui2.js` opens the ui2 page of the Angular route in the fragment,
+so `/angular/#/settings/backup` lands on `backup`. The `/ui2/` paths the
+server rendered wallet was first served at redirect to the root too. This
+table records how ui2 compares with the Angular wallet it replaced.
 
 ui2 runs in two modes. With the WALLET API set (`-enable-gui`) the node
 keeps the wallets ("node" below). Without it (`-web-wallet`) the wallets are

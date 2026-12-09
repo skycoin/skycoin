@@ -85,9 +85,6 @@ func TestUI2MountCSRF(t *testing.T) {
 
 func TestUI2MountPaths(t *testing.T) {
 	cfg := defaultMuxConfig()
-	cfg.webWallet = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_, _ = w.Write([]byte("angular " + r.URL.Path)) //nolint:errcheck,gosec
-	})
 	cfg.ui2 = func(*Client) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			_, _ = w.Write([]byte("ui2 " + r.URL.Path)) //nolint:errcheck,gosec
@@ -98,11 +95,10 @@ func TestUI2MountPaths(t *testing.T) {
 	for _, tc := range []struct{ path, body, location string }{
 		{path: "/", body: "ui2 /"},
 		{path: "/wallet", body: "ui2 /wallet"},
-		{path: "/angular/", body: "angular /"},
-		{path: "/angular/main.js", body: "angular /main.js"},
-		{path: "/assets/scripts/wasm_exec.js", body: "angular /assets/scripts/wasm_exec.js"},
-		{path: "/favicon.ico", body: "angular /favicon.ico"},
-		{path: "/ngsw-worker.js", body: "angular /safety-worker.js"},
+		{path: "/assets/scripts/wasm_exec.js", body: "ui2 /assets/scripts/wasm_exec.js"},
+		{path: "/favicon.ico", body: "ui2 /favicon.ico"},
+		{path: "/angular/", body: `<a href="/">Moved Permanently</a>.`, location: "/"},
+		{path: "/angular/main.js", body: `<a href="/">Moved Permanently</a>.`, location: "/"},
 		{path: "/ui2/send?id=w", body: `<a href="/send?id=w">Moved Permanently</a>.`, location: "/send?id=w"},
 	} {
 		req := httptest.NewRequest(http.MethodGet, tc.path, nil)
@@ -113,11 +109,23 @@ func TestUI2MountPaths(t *testing.T) {
 		require.Equal(t, tc.location, rr.Header().Get("Location"), tc.path)
 	}
 
+	for _, p := range []string{"/ngsw-worker.js", "/angular/ngsw-worker.js"} {
+		req := httptest.NewRequest(http.MethodGet, p, nil)
+		req.Host = configuredHost
+		rr := httptest.NewRecorder()
+		mux.ServeHTTP(rr, req)
+		require.Equal(t, http.StatusOK, rr.Code, p)
+		require.Contains(t, rr.Body.String(), "registration.unregister()", p)
+		require.Equal(t, "application/javascript", rr.Header().Get("Content-Type"), p)
+	}
+
 	cfg.ui2 = nil
 	mux = newServerMux(cfg, &MockGatewayer{})
-	req := httptest.NewRequest(http.MethodGet, "/", nil)
-	req.Host = configuredHost
-	rr := httptest.NewRecorder()
-	mux.ServeHTTP(rr, req)
-	require.Equal(t, "/angular/", rr.Header().Get("Location"), "without ui2 the root goes to the Angular wallet")
+	for _, p := range []string{"/", "/angular/"} {
+		req := httptest.NewRequest(http.MethodGet, p, nil)
+		req.Host = configuredHost
+		rr := httptest.NewRecorder()
+		mux.ServeHTTP(rr, req)
+		require.Equal(t, http.StatusNotFound, rr.Code, "without the GUI %s is not served", p)
+	}
 }

@@ -209,36 +209,38 @@ func TestHostCheck(t *testing.T) {
 }
 
 func TestContentSecurityPolicy(t *testing.T) {
-	wallet := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write([]byte("wallet")) //nolint:errcheck
-	})
+	wallet := func(*Client) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			_, _ = w.Write([]byte("wallet")) //nolint:errcheck
+		})
+	}
 
 	tt := []struct {
 		name            string
 		endpoint        string
 		enableCSP       bool
-		webWallet       http.Handler
+		ui2             func(*Client) http.Handler
 		expectCSPHeader string
 	}{
 		{
-			name:            "enable CSP GET /angular/",
-			endpoint:        "/angular/",
+			name:            "enable CSP GET /",
+			endpoint:        "/",
 			enableCSP:       true,
-			webWallet:       wallet,
+			ui2:             wallet,
 			expectCSPHeader: ContentSecurityPolicy,
 		},
 		{
-			name:            "enable CSP GET a wallet file",
-			endpoint:        "/angular/main.js",
+			name:            "enable CSP GET a wallet page",
+			endpoint:        "/wallet",
 			enableCSP:       true,
-			webWallet:       wallet,
+			ui2:             wallet,
 			expectCSPHeader: ContentSecurityPolicy,
 		},
 		{
-			name:            "disable CSP GET /angular/",
-			endpoint:        "/angular/",
+			name:            "disable CSP GET /",
+			endpoint:        "/",
 			enableCSP:       false,
-			webWallet:       wallet,
+			ui2:             wallet,
 			expectCSPHeader: "",
 		},
 		{
@@ -246,7 +248,7 @@ func TestContentSecurityPolicy(t *testing.T) {
 			name:            "enable CSP GET /csrf",
 			endpoint:        "/api/v1/csrf",
 			enableCSP:       true,
-			webWallet:       wallet,
+			ui2:             wallet,
 			expectCSPHeader: "",
 		},
 		{
@@ -266,7 +268,7 @@ func TestContentSecurityPolicy(t *testing.T) {
 			rr := httptest.NewRecorder()
 			handler := newServerMux(muxConfig{
 				host:        configuredHost,
-				webWallet:   tc.webWallet,
+				ui2:         tc.ui2,
 				disableCSP:  !tc.enableCSP,
 				disableCSRF: true,
 			}, &MockGatewayer{})

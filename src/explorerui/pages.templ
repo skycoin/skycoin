@@ -336,3 +336,12 @@ templ SearchPage(term string) {
 		@Message(T(ctx, "search.unableToFind", "term", term))
 	}
 }
+
+// NotFoundPage answers a path no page has, such as a link to a file of the
+// removed Angular explorer.
+templ NotFoundPage() {
+	@Layout(T(ctx, "ui2.notFound"), T(ctx, "ui2.notFoundText"), true) {
+		<h1>{ T(ctx, "ui2.notFound") }</h1>
+		@Message(T(ctx, "ui2.notFoundText"))
+	}
+}

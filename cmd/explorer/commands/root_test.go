@@ -8,7 +8,6 @@ import (
 	"regexp"
 	"strings"
 	"testing"
-	"testing/fstest"
 
 	"github.com/skycoin/skycoin/src/explorerui"
 )
@@ -17,9 +16,8 @@ import (
 // search.xml, scripts, images, the link preview image and CSS url() values.
 var assetRef = regexp.MustCompile(`(?:<link rel="(?:icon|stylesheet|search)"[^>]*href|<script [^>]*src|<img [^>]*src|<meta property="og:image" content)="([^"]+)"|url\('([^':]+)'\)`)
 
-// TestUIRoutesWithoutAngular serves the explorer with an empty Angular build
-// and fetches every file the ui pages load. Stage 5 of
-// docs/explorer-ui2-parity.md deletes the Angular build.
+// TestUIRoutesWithoutAngular serves the explorer, which has no Angular build,
+// and fetches every file the ui pages load.
 func TestUIRoutesWithoutAngular(t *testing.T) {
 	reply := func(w io.Writer, s string) {
 		if _, err := io.WriteString(w, s); err != nil {
@@ -40,10 +38,9 @@ func TestUIRoutesWithoutAngular(t *testing.T) {
 	}))
 	defer node.Close()
 
-	empty := fstest.MapFS{}
 	mux := http.NewServeMux()
-	ui := explorerui.Handler(explorerui.NewClient(node.URL+"/"), explorerui.Options{Classic: "angular/"})
-	uiRoutesAdd(mux.Handle, ui, angular{fsys: empty, files: http.FileServer(http.FS(empty))})
+	ui := explorerui.Handler(explorerui.NewClient(node.URL+"/"), explorerui.Options{})
+	uiRoutesAdd(mux.Handle, ui)
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
 
@@ -121,6 +118,11 @@ func TestUIRoutesWithoutAngular(t *testing.T) {
 	}
 	if !want[srv.URL+"/"+explorerui.Asset("img/og-skycoin.png")] {
 		t.Error("the pages have no link preview image, so the node stub is not Skycoin")
+	}
+	for _, p := range []string{"/assets/fonts/x.woff2", "/main.js", "/index.html"} {
+		if code, body := get(srv.URL + p); code != http.StatusNotFound || !strings.Contains(body, "Page not found") {
+			t.Errorf("%s: %d, want the ui's 404 page", p, code)
+		}
 	}
 	if len(want) < 10 {
 		t.Errorf("found %d assets, want the stylesheet, scripts, icons and images", len(want))

@@ -62,9 +62,6 @@ type Page struct {
 	Coin Coin
 	// Syncing is a node still catching up with the network.
 	Syncing bool
-	// Classic is the same page in the Angular explorer, empty when there is
-	// none.
-	Classic string
 }
 
 type pageKey struct{}

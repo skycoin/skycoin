@@ -32,7 +32,7 @@
 .PHONY: fuzz-base58 fuzz-encoder
 .PHONY: check-lang check-lang-es check-lang-zh
 .PHONY: install-deps-ui lint-ui test-ui build-ui check-ui check-onpush
-.PHONY: test-explorer-e2e test-explorer-e2e-angular test-web-wallet-joint-e2e test-web-wallet-send-e2e build-wasm check-wasm
+.PHONY: test-explorer-e2e test-web-wallet-joint-e2e test-web-wallet-send-e2e build-wasm check-wasm
 .PHONY: install-deps-wallet-e2e
 
 COIN ?= skycoin
@@ -302,9 +302,6 @@ test-ui:  ## Run the unit tests of the Angular front-ends that have a working su
 
 test-explorer-e2e:  ## Run the explorer e2e tests against ui2 and the pinned blockchain database
 	./ci-scripts/explorer-e2e.sh
-
-test-explorer-e2e-angular:  ## Run the old browser specs against the Angular explorer and the pinned blockchain database
-	./ci-scripts/explorer-e2e.sh angular
 
 install-deps-wallet-e2e:  ## Install WebdriverIO for the web wallet browser specs
 	cd $(WALLET_E2E_DIR) && npm ci

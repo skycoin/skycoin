@@ -4,7 +4,8 @@
 # one address, sends once signed in the browser and once as an unsigned
 # transaction signed in the offline dialog, and checks each time that the wallet
 # lists the address its change went to and still shows all its coins.
-# Needs go, curl, jq, and npm ci in explorer. CHROME_BIN picks the browser.
+# Needs go, curl, jq, and npm ci in ci-scripts/wallet-e2e
+# (make install-deps-wallet-e2e). CHROME_BIN picks the browser.
 
 set -euo pipefail
 REPO_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -41,7 +42,7 @@ curl -sf -o /dev/null "$WEB/" || { tail -20 "$DATA_DIR/web.log" >&2; fail "web w
 export SEND_SEED="$SENDER_SEED" SEND_ADDRS="$S0,$S1,$S2" SEND_TO="$V1" SEND_NODE="$PEER_HOST"
 
 echo "=== run the browser spec"
-(cd explorer && npx wdio run "$REPO_ROOT/src/skycoin-web/e2e/wdio-send.conf.ts" --baseUrl "$WEB/angular/")
+(cd ci-scripts/wallet-e2e && npx wdio run ./wdio-send.conf.ts --baseUrl "$WEB/angular/")
 
 GOT=$(uxout "$S2" coins)
 [[ "$GOT" == "5.000000" ]] || fail "the last change address holds $GOT coins, want 5.000000"

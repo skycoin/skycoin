@@ -1,0 +1,12 @@
+{
+  "name": "skycoin-wallet-e2e",
+  "private": true,
+  "description": "WebdriverIO install for the web wallet browser specs run by ci-scripts/web-wallet-joint-e2e.sh and web-wallet-send-e2e.sh",
+  "license": "MIT",
+  "devDependencies": {
+    "@wdio/cli": "^10.2.0",
+    "@wdio/jasmine-framework": "^10.2.0",
+    "@wdio/local-runner": "^10.2.0",
+    "@wdio/spec-reporter": "^10.2.0"
+  }
+}

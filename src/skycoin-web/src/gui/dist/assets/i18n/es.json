@@ -28,7 +28,6 @@
     "wallets": "Billeteras",
     "send": "Enviar",
     "history": "Historial",
-    "buy-coin": "Comprar Skycoins",
     "network": "Red",
     "blockchain": "Blockchain",
     "outputs": "Salidas",
@@ -94,31 +93,6 @@
     "done": "Contraseña cambiada correctamente."
   },
 
-  "buy": {
-    "deposit-address": "Seleccione una dirección para la cual generar un enlace de depósito BTC:",
-    "select-address": "Seleccione una dirección",
-    "generate": "Generar",
-    "deposit-location": "Localización de Depósito",
-    "deposit-location-desc": "Seleccione la billetera en la que desea que le depositemos sus Skycoins después de recibir los Bitcoins.",
-    "make-choice": "Realice una selección",
-    "wallets-desc": "Una nueva dirección BTC es generada cada vez que se selecciona una nueva billetera y dirección. Una única dirección de Skycoin puede tener asignadas hasta 5 direcciones BTC.",
-    "send": "Enviar Bitcoins",
-    "send-desc": "Envíe Bitcoins a la dirección abajo indicada. Al recibirlos, le depositaremos los Skycoins en una nueva dirección en la billetera seleccionada más arriba, a la tasa de cambio actual de {{ rate }} SKY/BTC.",
-    "fraction-warning": "¡Envíe sólo múltiplos de la tasa SKY/BTC! Los Skycoins son enviados en números enteros, ¡no se envían fracciones de SKY!",
-    "receive": "Recibir SKY",
-    "receive-desc": "Después de recibir los Bitcoins, le enviaremos los Skycoins. El tiempo de espera para recibir sus SKY puede ser de entre 20 minutos y una hora.",
-    "status-button": "Estatus:",
-    "check-status-button": "Revisar Estatus",
-    "new-order-button": "Nueva Orden",
-    "otc-disabled": "Disculpe, las ventas directas están actualmente deshabilitadas",
-    "purchase": "Comprar Skycoins",
-    "details": "Usted puede comprar Skycoins directamente desde su billetera utilizando nuestro servicio de ventas directas. La tasa actual es 0.0002 BTC por SKY. Para comprar SKY, solicite una dirección BTC para depósitos. Cuando tenga una dirección BTC para depósitos, cualquier depósito de BTC hecho a esa dirección será automáticamente añadido a la dirección que hubiese seleccionado.",
-    "sky-address": "Dirección SKY: ",
-    "bitcoin-address": "Dirección Bitcoin",
-    "refresh-button": "refrescar",
-    "add-deposit-address": "Agregar dirección de depósito",
-    "updated-at": "actualizado en:"
-  },
 
   "wizard": {
     "wallet-desc": "Si no tiene una billetera, use la semilla generada automáticamente para crear una nueva. Si ya tiene una billetera, seleccione \"Cargar\" e introduzca su semilla.",
@@ -485,13 +459,6 @@
     "all-addresses": "Todas las direcciones"
   },
 
-  "teller": {
-    "done": "Completado",
-    "waiting-confirm": "Esperando confirmación",
-    "waiting-deposit": "Esperando depósito de Bitcoins",
-    "waiting-send": "Esperando para envíar Skycoins",
-    "unknown": "Desconocido"
-  },
 
   "onboarding": {
     "disclaimer" : {

@@ -6,7 +6,6 @@ import { OutputsComponent } from './components/pages/settings/outputs/outputs.co
 import { BlockchainComponent } from './components/pages/settings/blockchain/blockchain.component';
 import { HistoryComponent } from './components/pages/history/history.component';
 import { OnboardingEncryptWalletComponent } from './components/pages/onboarding/onboarding-encrypt-wallet/onboarding-encrypt-wallet.component';
-import { BuyComponent } from './components/pages/buy/buy.component';
 import { OnboardingCreateWalletComponent } from './components/pages/onboarding/onboarding-create-wallet/onboarding-create-wallet.component';
 import { NodesComponent } from './components/pages/settings/nodes/nodes.component';
 import { AppPasswordComponent } from './components/pages/settings/app-password/app-password.component';
@@ -42,11 +41,6 @@ export const AppRoutes: Routes = [
   {
     path: 'history',
     component: HistoryComponent,
-    canActivate: [WizardGuardService],
-  },
-  {
-    path: 'buy',
-    component: BuyComponent,
     canActivate: [WizardGuardService],
   },
   {

@@ -35,8 +35,6 @@ import { NodeStatusBarComponent } from './components/layout/node-status-bar/node
 import { TopBarComponent } from './components/layout/header/top-bar/top-bar.component';
 import { ModalComponent } from './components/layout/modal/modal.component';
 import { QrCodeComponent } from './components/layout/qr-code/qr-code.component';
-import { AddDepositAddressComponent } from './components/pages/buy/add-deposit-address/add-deposit-address.component';
-import { BuyComponent } from './components/pages/buy/buy.component';
 import { HistoryComponent } from './components/pages/history/history.component';
 import { OnboardingCreateWalletComponent } from './components/pages/onboarding/onboarding-create-wallet/onboarding-create-wallet.component';
 import { OnboardingEncryptWalletComponent } from './components/pages/onboarding/onboarding-encrypt-wallet/onboarding-encrypt-wallet.component';
@@ -56,13 +54,11 @@ import { UnlockWalletComponent } from './components/pages/wallets/unlock-wallet/
 import { WalletsComponent } from './components/pages/wallets/wallets.component';
 import { ClipboardDirective } from './directives/clipboard.directive';
 import { DateTimePipe } from './pipes/date-time.pipe';
-import { TellerStatusPipe } from './pipes/teller-status.pipe';
 import { ApiService } from './services/api.service';
 import { ApiTransportService } from './services/api-transport.service';
 import { BlockchainService } from './services/blockchain.service';
 import { ClipboardService } from './services/clipboard.service';
 import { PriceService } from './services/price.service';
-import { PurchaseService } from './services/purchase.service';
 import { WizardGuardService } from './services/wizard-guard.service';
 import { CipherProvider } from './services/cipher.provider';
 import { NumberFieldDirective } from './directives/number-field.directive';
@@ -132,12 +128,10 @@ import { QrScanDialogComponent } from './components/layout/qr-scan-dialog/qr-sca
  * (MATERIAL_ANIMATIONS) is the host's app-wide choice.
  */
 @NgModule({ declarations: [
-        AddDepositAddressComponent,
         WalletShellComponent,
         WalletPathPipe,
         BlockchainComponent,
         ButtonComponent,
-        BuyComponent,
         ChangeNameComponent,
         NumberOfAddressesComponent,
         ClipboardDirective,
@@ -159,7 +153,6 @@ import { QrScanDialogComponent } from './components/layout/qr-scan-dialog/qr-sca
         PendingTransactionsComponent,
         QrCodeComponent,
         SendSkycoinComponent,
-        TellerStatusPipe,
         TopBarComponent,
         TransactionDetailComponent,
         UnlockWalletComponent,
@@ -232,7 +225,6 @@ import { QrScanDialogComponent } from './components/layout/qr-scan-dialog/qr-sca
         ApiService,
     ApiTransportService,
         BlockchainService,
-        PurchaseService,
         PriceService,
         ClipboardService,
         WizardGuardService,

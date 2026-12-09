@@ -29,6 +29,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Removed
 
+- The Angular wallet's buy page, with its purchase service and teller
+  status pipe. It used swaplab.cc, whose API no longer answers, and its menu
+  link was already hidden. ui2 never had the page.
 - The Angular explorer in `explorer/`, with its committed build, npm tooling
   and browser e2e specs. The server rendered explorer replaced it.
 - `skycoin explorer` no longer serves the Angular explorer. `/angular/...` and

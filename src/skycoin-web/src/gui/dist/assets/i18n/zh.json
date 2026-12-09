@@ -47,7 +47,6 @@
     "wallets": "钱包",
     "send": "发送",
     "history": "历史记录",
-    "buy-coin": "购买 Skycoin",
     "network": "网络",
     "blockchain": "区块链",
     "outputs": "输出",
@@ -108,31 +107,6 @@
     "confirm-error-info": "两次输入的密码必须一致。",
     "reset-button": "重置",
     "done": "密码已成功更改。"
-  },
-  "buy": {
-    "deposit-address": "选择一个地址，为其生成 BTC 充值链接：",
-    "select-address": "选择地址",
-    "generate": "生成",
-    "deposit-location": "存入位置",
-    "deposit-location-desc": "选择一个钱包，我们收到您的比特币后会将 Skycoin 存入该钱包。",
-    "make-choice": "请选择",
-    "wallets-desc": "每次选择新的钱包和地址时，都会生成一个新的 BTC 地址。一个 Skycoin 地址最多可以分配 5 个 BTC 地址。",
-    "send": "发送比特币",
-    "send-desc": "请将比特币发送到下方地址。收到后，我们会按当前 {{ rate }} SKY/BTC 的汇率，将 Skycoin 存入上方所选钱包的一个新地址。",
-    "fraction-warning": "请只发送 SKY/BTC 汇率的整数倍！Skycoin 只按整数发送，不足一个 SKY 的部分不会发送！",
-    "receive": "接收 Sky",
-    "receive-desc": "收到您的比特币后，我们会向您发送 Skycoin。收到 SKY 可能需要 20 分钟到一小时。",
-    "status-button": "状态：",
-    "check-status-button": "查看状态",
-    "new-order-button": "新订单",
-    "otc-disabled": "抱歉，场外交易目前已停用！",
-    "purchase": "购买 Skycoin",
-    "details": "您可以通过我们的 Skycoin Teller 服务直接在钱包中购买 Skycoin。当前汇率为每个 SKY 0.0002 BTC。要购买 SKY，请申请一个 BTC 充值地址。获得 BTC 充值地址后，所有 BTC 充值都会自动添加到您所选的地址。",
-    "sky-address": "Sky 地址：",
-    "bitcoin-address": "比特币地址：",
-    "refresh-button": "刷新",
-    "add-deposit-address": "添加充值地址",
-    "updated-at": "更新于："
   },
   "wizard": {
     "wallet-desc": "如果您还没有钱包，请使用生成的种子创建一个新钱包。如果您已有钱包，请切换到\"导入钱包\"并输入您的种子。",
@@ -592,13 +566,6 @@
     "filter": "当前筛选：",
     "filters": "当前筛选：",
     "all-addresses": "所有地址"
-  },
-  "teller": {
-    "done": "已完成",
-    "waiting-confirm": "等待确认",
-    "waiting-deposit": "等待比特币充值",
-    "waiting-send": "等待发送 Skycoin",
-    "unknown": "未知"
   },
   "onboarding": {
     "disclaimer": {

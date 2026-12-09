@@ -61,6 +61,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Removed
 
+- The WebdriverIO web wallet specs in `ci-scripts/wallet-e2e` and
+  `make install-deps-wallet-e2e`. `make test-web-wallet-joint-e2e` and
+  `make test-web-wallet-send-e2e` now run Go tests in `src/ui2/integration`
+  that drive the ui2 pages of `skycoin web` as a browser wallet does, with
+  the keys and signatures of the wasm cipher's Go code. CI no longer runs
+  the Angular wallet's lint, OnPush, Chinese catalog, unit test and bundle
+  checks; ui2's catalogs are checked by its Go tests.
 - The node (`-enable-gui`, `-web-wallet`) and `skycoin web` no longer serve
   the Angular wallet, and ui2 has no Classic wallet link. `/angular/...`
   redirects to the root with a 301, where ui2 opens the page of the Angular

@@ -32,8 +32,6 @@ jobs:
           node-version: '24'
           cache: 'npm'
           cache-dependency-path: |
-            src/skycoin-web/package-lock.json
-            ci-scripts/wallet-e2e/package-lock.json
             cmd/skydex-client/package-lock.json
 
       - name: Install Dependencies
@@ -78,26 +76,6 @@ jobs:
       - name: Check cmd/release Builds Without CGO
         run: make check-release-nocgo
 
-      - name: Install UI Dependencies
-        run: make install-deps-ui
-
-      - name: Lint UI
-        run: make lint-ui
-
-      # Structural sweep over every OnPush component: an asynchronous callback
-      # that never marks the view renders stale data silently.
-      - name: Check OnPush change detection marks
-        run: make check-onpush
-
-      - name: Check the Chinese wallet translation is complete
-        run: make check-lang-zh
-
-      - name: Test UI
-        run: make test-ui
-
-      - name: Verify committed UI bundles are current
-        run: make check-ui
-
       # The wasm cipher is a committed artifact, so it cannot be checked by
       # rebuilding: it is built at one commit and carried by a later one, and Go
       # is not byte-reproducible across toolchains. What it must never be is
@@ -111,6 +89,16 @@ jobs:
       # over the HTML cover them.
       - name: Explorer e2e
         run: make test-explorer-e2e
+
+      # Drive the ui2 pages of skycoin web on a throwaway chain as a browser
+      # wallet does, with the keys and signatures of the wasm cipher's Go code:
+      # a joint transaction signed by both parties, and two sends that must keep
+      # their change (src/ui2/integration).
+      - name: Web wallet joint transaction e2e
+        run: make test-web-wallet-joint-e2e
+
+      - name: Web wallet send e2e
+        run: make test-web-wallet-send-e2e
 
       - name: Verify skydex-client UI embed is current
         run: make check-skydex-ui

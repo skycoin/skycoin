@@ -45,17 +45,6 @@ updates:
       - dependency-name: "jasmine-core"
         update-types: ["version-update:semver-major"]
 
-  # WebdriverIO for the web wallet e2e scripts
-  - package-ecosystem: npm
-    directory: "/ci-scripts/wallet-e2e"
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
-    groups:
-      wallet-e2e-npm:
-        patterns:
-          - "*"
-
   # SkyDEX trading UI (React/Vite)
   - package-ecosystem: npm
     directory: "/cmd/skydex-client"

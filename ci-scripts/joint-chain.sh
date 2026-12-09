@@ -148,8 +148,9 @@ EOF
     pass "carrier $CUX ($CH h), float $VUX ($VH h)"
 }
 
-# Starts a second node that peers with the first, as a wallet's node would, and
-# sets PEER_HOST. Needs JOINT_PEERED set before joint_chain_setup.
+# Starts a second node that peers with the first, as a public node a wallet
+# reads would, and sets PEER_HOST. It has no WALLET API set, so ui2 keeps
+# the wallets in the browser. Needs JOINT_PEERED set before joint_chain_setup.
 joint_chain_add_peer() {
     local port p2p dir="$DATA_DIR/peer"
     port=$(free_port $((PORT + 2)))
@@ -162,7 +163,7 @@ joint_chain_add_peer() {
         --disable-incoming --localhost-only --address 127.0.0.1 --port "$p2p" \
         --disable-pex --disable-default-peers --custom-peers-file "$DATA_DIR/custom-peers.txt" \
         --web-interface-port="$port" --download-peerlist=false --launch-browser=false \
-        --data-dir="$dir" --enable-all-api-sets=true --disable-csrf \
+        --data-dir="$dir" --enable-api-sets=READ,STATUS,TXN --disable-csrf \
         --test.run "^TestRunMain$" > "$DATA_DIR/peer.log" 2>&1 &
     EXTRA_PIDS+=($!)
     local seq conns

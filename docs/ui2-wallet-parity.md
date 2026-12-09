@@ -28,7 +28,7 @@ notes say what is not. missing: not started. n/a: does not apply in that mode.
 | load temporarily | create-wallet | present | partial | browser: kept encrypted in the tab's sessionStorage until it closes, where Angular keeps it unencrypted in memory until a reload |
 | address list, balances, hide empty, filter | wallet-detail | present | present | |
 | copy address | wallet-detail | present | present | |
-| QR code of an address, with a requested amount | qr-code | present | present | drawn with the Angular wallet's qrcode.min.js |
+| QR code of an address, with a requested amount | qr-code | present | present | drawn with qrcode.min.js, in ui2's static files |
 | exposed address marks, move coins | wallet-detail | present | present | |
 | exposed addresses banner with a count | wallet-detail | present | present | |
 | address history and outputs links | wallet-detail | present | present | |

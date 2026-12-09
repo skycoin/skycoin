@@ -54,6 +54,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `ServeWasmExecJS` are now `Register`, `Registered`, `Version`, `ModuleServe`
   and `LoaderServe` there. `cmd/skycoin-web/commands.RegisterCipherWasm` is
   unchanged.
+- ui2 serves its own favicon, icon, fonts, QR code script and bip39 word
+  list from its static files, and `/favicon.ico` at its mount point. It no
+  longer loads them from the Angular wallet's build. Only the cipher wasm and
+  its loader stay at the host's `/assets/scripts/`.
 
 ### Removed
 

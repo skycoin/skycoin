@@ -266,6 +266,7 @@ func gatewayHandler(h *CoinHost, c Coin, o Options) http.Handler {
 	node := h.Node(c.ID)
 	mux := http.NewServeMux()
 	mux.Handle("/static/", assets)
+	mux.HandleFunc("/favicon.ico", faviconServe)
 	page := func(f func(r *http.Request) templ.Component) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			if r.Method != http.MethodGet && r.Method != http.MethodHead {

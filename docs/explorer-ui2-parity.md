@@ -65,13 +65,15 @@ Blocking gaps below.
 
 ### Stage 3. Point every caller at ui2
 
-- [ ] `ci-scripts/web-wallet-joint-e2e.sh` and `web-wallet-send-e2e.sh` run
-  WebdriverIO from `explorer/`'s npm install (`cd explorer && npx wdio`). Move
-  the wdio install to `src/skycoin-web/e2e` or a shared e2e package first.
-- [ ] skywire: nothing links to `/angular/` on the explorer. Its links
+- [x] `ci-scripts/web-wallet-joint-e2e.sh` and `web-wallet-send-e2e.sh` run
+  WebdriverIO from their own package, `ci-scripts/wallet-e2e`, which holds the
+  specs, the wdio configs and a lockfile with only the wdio packages
+  (`make install-deps-wallet-e2e`, CI step "Install web wallet e2e
+  dependencies"). They still drive the Angular wallet at `$WEB/angular/`.
+- [x] skywire: nothing links to `/angular/` on the explorer. Its links
   (`pkg/wallet/coins`, rewards bot and server, `pkg/visor/ui2/rewards.templ`,
   the Android `WalletModels.kt`) use `/app/...` paths, which ui2 serves.
-- [ ] Node config `ExplorerURL` (`src/skycoin/config.go`, `readable.Fiber`)
+- [x] Node config `ExplorerURL` (`src/skycoin/config.go`, `readable.Fiber`)
   is a base URL only. No change.
 
 ### Stage 4. Remove the fallbacks to Angular
@@ -162,7 +164,8 @@ removal itself needs.
 
 1. Done in stage 2. The explorer e2e checks run against ui2 as Go tests, so
    deleting Angular no longer deletes the explorer's e2e coverage.
-2. The web wallet e2e scripts use `explorer/`'s WebdriverIO install.
+2. Done in stage 3. The web wallet e2e scripts have their own WebdriverIO
+   install in `ci-scripts/wallet-e2e`.
 3. explorer.skycoin.com only changes after a skywire skycoin bump and a binary
    update on the `skycoin` host.
 
@@ -188,8 +191,7 @@ removal itself needs.
 - `src/explorerui` `Options.Classic` and the footer link.
 - Makefile `EXPLORER_DIR`, `ANGULAR_UI_DIRS`, `UI_DIST_DIRS`,
   `test-explorer-e2e-angular`.
-- `ci-scripts/explorer-e2e.sh angular`, and both web wallet e2e scripts for
-  their wdio install.
+- `ci-scripts/explorer-e2e.sh angular`.
 - `.github/workflows/ci.yml` (node cache, the UI steps, Explorer e2e, Angular),
   `.github/workflows/docs.yml`, `.github/dependabot.yml`,
   `eslint.base.config.js`.
@@ -207,7 +209,7 @@ removal itself needs.
 - Makefile `SKYCOIN_WEB_DIR`, `ANGULAR_UI_DIRS`, `UI_DIST_DIRS`,
   `check-lang-es` and `check-lang-zh` (read `src/skycoin-web/src/assets/i18n`).
 - `ci-scripts/web-wallet-joint-e2e.sh` and `web-wallet-send-e2e.sh` drive the
-  Angular wallet at `$WEB/angular/`.
+  Angular wallet at `$WEB/angular/`, with the specs in `ci-scripts/wallet-e2e`.
 - `.github/workflows/ci.yml`, `docs.yml`, `dependabot.yml`,
   `eslint.base.config.js`, `docs/gui-unification.md`.
 - skywire vendors `cmd/skycoin-web/commands` for the skycoin-web app

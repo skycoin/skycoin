@@ -34,6 +34,7 @@ jobs:
           cache-dependency-path: |
             explorer/package-lock.json
             src/skycoin-web/package-lock.json
+            ci-scripts/wallet-e2e/package-lock.json
             cmd/skydex-client/package-lock.json
 
       - name: Install Dependencies
@@ -124,6 +125,10 @@ jobs:
       # arrives, not one that races the network.
       - name: Explorer e2e, Angular
         run: make test-explorer-e2e-angular
+
+      # WebdriverIO for the two web wallet browser specs below.
+      - name: Install web wallet e2e dependencies
+        run: make install-deps-wallet-e2e
 
       # Loads two browser wallets on a throwaway chain, then creates, signs and
       # broadcasts a joint transaction through the wallet's own page.

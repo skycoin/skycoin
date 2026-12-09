@@ -1,5 +1,5 @@
-// Runs the joint transaction browser spec. ci-scripts/web-wallet-joint-e2e.sh
-// starts the chain and the web wallet and runs this with explorer's WebdriverIO.
+// Runs the ordinary send browser spec. ci-scripts/web-wallet-send-e2e.sh
+// starts the chain and the web wallet and runs this from this directory.
 const chromeOptions: any = {
   args: ['--no-sandbox', '--headless', '--disable-gpu', 'window-size=1400,1000'],
 };
@@ -9,7 +9,7 @@ if (process.env.CHROME_BIN) {
 
 exports.config = {
   runner: 'local',
-  specs: ['./joint.e2e-spec.ts'],
+  specs: ['./send.e2e-spec.ts'],
   maxInstances: 1,
   capabilities: [{
     browserName: 'chrome',

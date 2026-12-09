@@ -111,16 +111,21 @@ templ BrowserWalletView(w Wallet) {
 		<section class="card">
 			<h2>{ T(ctx, "xpub.title") }</h2>
 			<p class="small dim">{ T(ctx, "xpub.help") }</p>
-			<div class="xpub">
-				<div class="xpub-head">
-					<strong>{ T(ctx, "xpub.account") }</strong>
-					<span class="badge">m/44'/8000'/0'</span>
+			for _, a := range browserXPubs(w) {
+				<div class="xpub">
+					<div class="xpub-head">
+						<strong>{ T(ctx, "xpub.account") }</strong>
+						<span class="badge">m/44'/8000'/{ utoa(uint64(a.Index)) }'</span>
+						if a.Name != "" {
+							<span class="dim">{ a.Name }</span>
+						}
+					</div>
+					<div class="xpub-key mono" data-copy={ a.XPub } title={ T(ctx, "ui2.copy") }>{ a.XPub }</div>
+					<div class="bar">
+						<button class="btn sm primary" type="button" data-copy={ a.XPub }><span class="mi">content_copy</span>{ T(ctx, "xpub.copy") }</button>
+					</div>
 				</div>
-				<div class="xpub-key mono" data-copy={ w.Meta.XPub } title={ T(ctx, "ui2.copy") }>{ w.Meta.XPub }</div>
-				<div class="bar">
-					<button class="btn sm primary" type="button" data-copy={ w.Meta.XPub }><span class="mi">content_copy</span>{ T(ctx, "xpub.copy") }</button>
-				</div>
-			</div>
+			}
 		</section>
 	}
 	<section class="card">
@@ -129,6 +134,7 @@ templ BrowserWalletView(w Wallet) {
 			@addrTable(w)
 		}
 	</section>
+	@accountsSection(w)
 	if w.Meta.Type == "skywallet" {
 		@hwOptions(w)
 		@HWSweepNote()

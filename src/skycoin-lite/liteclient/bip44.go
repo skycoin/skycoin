@@ -10,9 +10,10 @@ import (
 	"github.com/skycoin/skycoin/src/cipher/bip44"
 )
 
-// ErrBip44Range is returned for a chain other than external (0) or change (1),
-// or an address index range outside 0 to 2^31-1.
-var ErrBip44Range = errors.New("bip44 chain or address index out of range")
+// ErrBip44Range is returned for an account outside 0 to 2^31-1, a chain
+// other than external (0) or change (1), or an address index range outside
+// 0 to 2^31-1.
+var ErrBip44Range = errors.New("bip44 account, chain or address index out of range")
 
 // Bip44Address is an address on a bip44 chain. Secret is empty when the address
 // was derived from an xpub.
@@ -23,9 +24,12 @@ type Bip44Address struct {
 	Address string
 }
 
-// bip44Account derives m/44'/8000'/0' the way src/wallet/bip44wallet does,
+// bip44Account derives m/44'/8000'/account' the way src/wallet/bip44wallet does,
 // with the bip39 seed passphrase going into the PBKDF2 salt.
-func bip44Account(mnemonic, passphrase string) (*bip44.Account, error) {
+func bip44Account(mnemonic, passphrase string, account int) (*bip44.Account, error) {
+	if account < 0 || uint64(account) >= uint64(bip32.FirstHardenedChild) {
+		return nil, ErrBip44Range
+	}
 	seed, err := bip39.NewSeed(mnemonic, passphrase)
 	if err != nil {
 		return nil, err
@@ -36,7 +40,7 @@ func bip44Account(mnemonic, passphrase string) (*bip44.Account, error) {
 		return nil, err
 	}
 
-	return c.Account(0)
+	return c.Account(uint32(account)) //nolint:gosec // checked above
 }
 
 func checkBip44Range(chain, start, num int) error {
@@ -47,10 +51,10 @@ func checkBip44Range(chain, start, num int) error {
 	return nil
 }
 
-// Bip44AccountXPub returns the account xpub (m/44'/8000'/0') of a bip39
+// Bip44AccountXPub returns the xpub of an account (m/44'/8000'/account') of a bip39
 // mnemonic, the same string `skycoin-cli walletXPub` reports.
-func Bip44AccountXPub(mnemonic, passphrase string) (string, error) {
-	a, err := bip44Account(mnemonic, passphrase)
+func Bip44AccountXPub(mnemonic, passphrase string, account int) (string, error) {
+	a, err := bip44Account(mnemonic, passphrase, account)
 	if err != nil {
 		return "", err
 	}
@@ -64,13 +68,13 @@ func Bip44AccountXPub(mnemonic, passphrase string) (string, error) {
 }
 
 // Bip44Addresses derives num addresses with their secret keys from index start
-// of a chain of account 0, external (0) or change (1).
-func Bip44Addresses(mnemonic, passphrase string, chain, start, num int) ([]Bip44Address, error) {
+// of a chain of an account, external (0) or change (1).
+func Bip44Addresses(mnemonic, passphrase string, account, chain, start, num int) ([]Bip44Address, error) {
 	if err := checkBip44Range(chain, start, num); err != nil {
 		return nil, err
 	}
 
-	a, err := bip44Account(mnemonic, passphrase)
+	a, err := bip44Account(mnemonic, passphrase, account)
 	if err != nil {
 		return nil, err
 	}

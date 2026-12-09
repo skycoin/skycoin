@@ -189,8 +189,10 @@ type Wallet struct {
 	AccountIDs []uint32
 	// BrowserAddrs are every address of a browser wallet, in its order.
 	BrowserAddrs []string
-	Disabled     bool
-	Err          string
+	// BrowserAccounts are the accounts of a bip44 browser wallet.
+	BrowserAccounts []BrowserAccount
+	Disabled        bool
+	Err             string
 }
 
 // LoadWallet reads wallet id, its balance and the page of addresses q asks for.

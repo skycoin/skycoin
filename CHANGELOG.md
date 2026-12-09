@@ -14,6 +14,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   itself, through `--socks5-proxy` and with the node's own CSRF token, and
   keeps the choice in `node-urls.json` in the first wallet directory. The
   API is `GET` and `PUT /api/v1/coins/nodes`.
+- Browser wallets in ui2 can add bip44 accounts, as node wallets can. Each
+  new account's used addresses are found with the 20 address gap limit, a
+  scan covers every account, and balance, sending and auto-move read all of
+  them. The wasm cipher's `bip44AccountXPub` and `bip44Addresses` take an
+  optional account index last, 0 when it is left out.
 - SkyDEX market responses carry a stable `message_code` and `params` beside the
   English `message`, so clients can show translated text. The codes are listed
   in `src/skydex/skydex-design.md`.

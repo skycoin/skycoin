@@ -17,7 +17,27 @@ templ bwOptions(w Wallet) {
 					{ T(ctx, "wallet.how-many") }
 					<input type="number" data-f="num" value="1" min="1" max={ itoa(MaxNewAddresses) }/>
 				</label>
+				if len(w.AccountIDs) > 1 {
+					<label>
+						{ T(ctx, "wallet.account") }
+						<select data-f="account">
+							for _, a := range w.AccountIDs {
+								<option value={ utoa(uint64(a)) }>{ T(ctx, "wallet.account-n", "n", utoa(uint64(a))) }</option>
+							}
+						</select>
+					</label>
+				}
 				if w.Meta.Type != "bip44" {
+					@bwPassword("password", T(ctx, "send.password"))
+				}
+			}
+			if w.Meta.Type == "bip44" {
+				@bwOp("account", "add", T(ctx, "wallet.add-account")) {
+					<p class="small dim">{ T(ctx, "bw.add-account-help") }</p>
+					<label>
+						{ T(ctx, "wallet.account-name") }
+						<input type="text" data-f="name" maxlength="100" autocomplete="off"/>
+					</label>
 					@bwPassword("password", T(ctx, "send.password"))
 				}
 			}

@@ -163,6 +163,18 @@ func bip44Result(addresses []liteclient.Bip44Address) []interface{} {
 	return result
 }
 
+// bip44AccountArg reads the optional account index at args[i], 0 when the
+// call leaves it out, so callers written before accounts keep working.
+func bip44AccountArg(args []js.Value, i int) (int, error) {
+	if len(args) <= i || args[i].IsUndefined() {
+		return 0, nil
+	}
+	if args[i].Type() != js.TypeNumber {
+		return 0, errors.New("bip44: the account must be a number")
+	}
+	return args[i].Int(), nil
+}
+
 // Register publishes SkycoinCipher and SkycoinCipherExtras on the JavaScript
 // global object. It returns once they are in place.
 func Register() {
@@ -199,10 +211,15 @@ func Register() {
 		}, nil
 	}))
 
-	// The bip44 entry points derive account 0 of coin type 8000, as the node's
-	// bip44 wallets do. They take the bip39 mnemonic and its seed passphrase.
+	// The bip44 entry points derive coin type 8000, as the node's bip44
+	// wallets do. They take the bip39 mnemonic and its seed passphrase, and
+	// an optional account index last, 0 when it is left out.
 	skycoinCipher.Set("bip44AccountXPub", arity(2, "bip44AccountXPub", func(args []js.Value) (interface{}, error) {
-		return liteclient.Bip44AccountXPub(args[0].String(), args[1].String())
+		account, err := bip44AccountArg(args, 2)
+		if err != nil {
+			return nil, err
+		}
+		return liteclient.Bip44AccountXPub(args[0].String(), args[1].String(), account)
 	}))
 
 	skycoinCipher.Set("bip44Addresses", arity(5, "bip44Addresses", func(args []js.Value) (interface{}, error) {
@@ -210,7 +227,11 @@ func Register() {
 		if err != nil {
 			return nil, err
 		}
-		addresses, err := liteclient.Bip44Addresses(args[0].String(), args[1].String(), chain, start, num)
+		account, err := bip44AccountArg(args, 5)
+		if err != nil {
+			return nil, err
+		}
+		addresses, err := liteclient.Bip44Addresses(args[0].String(), args[1].String(), account, chain, start, num)
 		if err != nil {
 			return nil, err
 		}

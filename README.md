@@ -140,7 +140,7 @@ The `skycoin` binary includes multiple utilities as subcommands:
 
 * **cli** - Command line interface for wallet operations, blockchain queries, and transaction management
 * **daemon** - Full node daemon with wallet functionality and web interface
-* **explorer** - Blockchain explorer with web interface
+* **explorer** - Blockchain explorer web pages and API ([see documentation](./docs/clients/explorer.md))
 * **newcoin** - Tool for creating custom fiber coins ([see documentation](./cmd/newcoin/README.md))
 * **web** - Thin client web wallet
 

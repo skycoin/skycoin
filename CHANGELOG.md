@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Removed
 
+- The Angular explorer in `explorer/`, with its committed build, npm tooling
+  and browser e2e specs. The server rendered explorer replaced it.
 - `skycoin explorer` no longer serves the Angular explorer. `/angular/...` and
   `/classic/...` redirect to the same page of the server rendered explorer,
   and paths no page has get its 404 page. The `--files-folder` flag is hidden

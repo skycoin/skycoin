@@ -73,7 +73,7 @@ templ AddressPage(a Address) {
 			</div>
 			if a.Status == OK {
 				<div class="qr" data-qr={ From(ctx).Coin.QRPrefix + a.Addr } title={ a.Addr }></div>
-				<script src={ Asset("qrcode.min.js") } defer></script>
+				<script src={ Asset(ctx, "qrcode.min.js") } defer></script>
 			}
 		</div>
 		if a.Status == NotFound {

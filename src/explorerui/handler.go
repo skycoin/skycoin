@@ -21,6 +21,8 @@ type Options struct {
 	// Origin is the public scheme://host for canonical links. Empty takes it
 	// from each request.
 	Origin string
+	// Site is the files and brand served, the embedded Skycoin site when nil.
+	Site *Site
 }
 
 // Handler serves the explorer pages, reading the node through n. It expects
@@ -28,20 +30,23 @@ type Options struct {
 // /ui2/app/blocks/1 as /app/blocks/1. The paths below the mount point are the
 // Angular explorer's, so its links keep working.
 func Handler(n Node, o Options) http.Handler {
+	if o.Site == nil {
+		o.Site = siteEmbedded
+	}
 	if o.Root == "" {
 		o.Root = "./"
 	}
 	info := &nodeInfo{}
 	mux := http.NewServeMux()
-	mux.Handle("/static/", assets)
+	mux.Handle("/static/", o.Site.assets)
 	// Browsers and crawlers ask for these at the root, not below static/.
 	mux.HandleFunc("/search.xml", func(w http.ResponseWriter, r *http.Request) {
 		// The type by extension differs between systems, and darwin says application/xml.
 		w.Header().Set("Content-Type", "text/xml; charset=utf-8")
-		http.ServeFileFS(w, r, embedded, "search.xml")
+		http.ServeFileFS(w, r, o.Site.files, "search.xml")
 	})
 	mux.HandleFunc("/favicon.ico", func(w http.ResponseWriter, r *http.Request) {
-		http.ServeFileFS(w, r, assets, "favicon.ico")
+		http.ServeFileFS(w, r, o.Site.assets, "favicon.ico")
 	})
 
 	page := func(f func(r *http.Request) (templ.Component, Status)) http.HandlerFunc {
@@ -51,7 +56,7 @@ func Handler(n Node, o Options) http.Handler {
 				return
 			}
 			if l := r.URL.Query().Get("lang"); l != "" {
-				setLang(w, r, l)
+				setLang(w, r, o.Site.catalog, l)
 				return
 			}
 			c, s := f(r)
@@ -137,7 +142,7 @@ func relRedirect(w http.ResponseWriter, r *http.Request, to string) {
 
 // setLang keeps the picked language in a cookie and reloads the page without
 // the query, so the address stays clean and shareable.
-func setLang(w http.ResponseWriter, r *http.Request, lang string) {
+func setLang(w http.ResponseWriter, r *http.Request, catalog *ui2.Catalog, lang string) {
 	if catalog.Known(lang) {
 		// Secure only over TLS, so a local explorer on plain HTTP keeps the choice.
 		http.SetCookie(w, &http.Cookie{Name: LangCookie, Value: lang, Path: "/", MaxAge: 365 * 24 * 3600, HttpOnly: true, Secure: secure(r), SameSite: http.SameSiteLaxMode}) //nolint:gosec
@@ -181,12 +186,17 @@ func render(w http.ResponseWriter, r *http.Request, n Node, info *nodeInfo, o Op
 		Root:    o.Root,
 		Path:    r.URL.Path,
 		Origin:  origin(r, o.Origin),
-		Lang:    catalog.Pick(lang, r.Header.Get("Accept-Language")),
+		Lang:    o.Site.catalog.Pick(lang, r.Header.Get("Accept-Language")),
 		Coin:    coin,
 		Syncing: syncing,
+		site:    o.Site,
 	}
-	if coin.FullName == "Skycoin" {
-		p.Card = ui2.CardURL(p.Origin, r.URL.Path, p.Base, Asset("img/og-skycoin.png"))
+	card := o.Site.brand.Card
+	if card == "" && coin.FullName == "Skycoin" {
+		card = "img/og-skycoin.png"
+	}
+	if card != "" {
+		p.Card = ui2.CardURL(p.Origin, r.URL.Path, p.Base, o.Site.assets.URL(card))
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Vary", "Cookie, Accept-Language")

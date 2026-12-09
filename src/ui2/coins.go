@@ -18,16 +18,18 @@ import (
 // Coin is one coin a multi-coin host serves, as skycoin web lists them at
 // /api/v1/coins (cmd/skycoin-web/commands/root.go, discoveredCoin).
 type Coin struct {
-	ID            int    `json:"id"`
-	CoinName      string `json:"coinName"`
-	CoinSymbol    string `json:"coinSymbol"`
-	HoursName     string `json:"hoursName"`
-	CoinType      string `json:"coinType"`
-	ServerWallets bool   `json:"serverWallets"`
-	Decimals      int    `json:"decimals,omitempty"`
-	Contract      string `json:"contract,omitempty"`
-	CustomID      string `json:"customId,omitempty"`
-	IconURL       string `json:"iconUrl,omitempty"`
+	ID                int    `json:"id"`
+	CoinName          string `json:"coinName"`
+	CoinSymbol        string `json:"coinSymbol"`
+	HoursName         string `json:"hoursName"`
+	CoinType          string `json:"coinType"`
+	ServerWallets     bool   `json:"serverWallets"`
+	Decimals          int    `json:"decimals,omitempty"`
+	Contract          string `json:"contract,omitempty"`
+	CustomID          string `json:"customId,omitempty"`
+	IconURL           string `json:"iconUrl,omitempty"`
+	PriceTickerID     string `json:"priceTickerId,omitempty"`
+	PriceTickerSource string `json:"priceTickerSource,omitempty"`
 }
 
 // Gateway is "btc" or "eth" for a coin skycoin web serves from its own
@@ -423,4 +425,9 @@ func (c *CoinHost) Nodes() (*NodeChoices, error) {
 // NodeSet points coin id at nodeURL, or back at its default when empty.
 func (c *CoinHost) NodeSet(id int, nodeURL string) error {
 	return c.call(http.MethodPut, "/api/v1/coins/nodes", NodeChoice{ID: id, NodeURL: nodeURL}, nil)
+}
+
+// Ticker is where the coin's USD price is read.
+func (c Coin) Ticker() PriceTicker {
+	return PriceTicker{ID: c.PriceTickerID, Source: c.PriceTickerSource}
 }

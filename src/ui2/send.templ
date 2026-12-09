@@ -191,7 +191,7 @@ templ sendRow(_ bool) {
 templ reviewDests(r Review) {
 	for _, d := range r.Dests {
 		<dt>{ T(ctx, "send.to") }</dt>
-		<dd><span class="mono">{ d.To }</span> <span class="nowrap"><strong>{ d.Coins }</strong> · { d.Hours } { T(ctx, "balance.hours") }</span></dd>
+		<dd><span class="mono">{ d.To }</span> <span class="nowrap"><strong>{ d.Coins }</strong> · { d.Hours } { T(ctx, "balance.hours") }</span> <span class="small dim" data-usd={ d.Coins } hidden></span></dd>
 	}
 }
 
@@ -204,6 +204,7 @@ templ sendDests(available string) {
 		<div id="send-rows">
 			@sendRow(true)
 		</div>
+		<p class="small dim" data-usd-total hidden></p>
 		<div class="bar">
 			<button class="btn sm" type="button" hx-get="send/row" hx-target="#send-rows" hx-swap="beforeend"><span class="mi">add</span>{ T(ctx, "send.add-destination") }</button>
 			if available != "" {

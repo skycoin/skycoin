@@ -143,6 +143,7 @@ templ txnItem(r TxnRow) {
 					{ r.Coins }
 				</strong>
 				<span class="small dim nowrap">{ r.Hours } { T(ctx, "balance.hours") }</span>
+				<span class="small dim nowrap" data-usd={ r.Coins } hidden></span>
 			</span>
 		</summary>
 		<div class="tx-detail">

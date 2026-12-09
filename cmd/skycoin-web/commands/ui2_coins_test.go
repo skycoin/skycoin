@@ -135,7 +135,7 @@ func newCoinRig(t *testing.T) coinRig {
 
 	coins := []*discoveredCoin{
 		{ID: 0, CoinName: "Skycoin", CoinSymbol: "SKY", CoinType: "skycoin", remoteNodeURL: "http://127.0.0.1:1"},
-		{ID: 1, CoinName: "Bitcoin", CoinSymbol: "BTC", CoinType: "bitcoin", ServerWallets: true},
+		{ID: 1, CoinName: "Bitcoin", CoinSymbol: "BTC", CoinType: "bitcoin", ServerWallets: true, PriceTickerID: "btc-bitcoin", PriceTickerSource: "coinpaprika"},
 		{ID: 2, CoinName: "Ethereum", CoinSymbol: "ETH", CoinType: "ethereum", Decimals: 18, ServerWallets: true},
 		{ID: 3, CoinName: "DAI", CoinSymbol: "DAI", CoinType: "erc20", Decimals: 18, Contract: token.String(), ServerWallets: true},
 	}
@@ -214,18 +214,22 @@ func TestUI2Bitcoin(t *testing.T) {
 	body = rig.do(t, "1", http.MethodGet, "/wallet?id="+url.QueryEscape(id), nil).Body.String()
 	require.Contains(t, body, "bc1q", "a segwit address by default")
 	require.Contains(t, body, `data-qr-coin="bitcoin"`)
+	require.Contains(t, body, `data-price-id="btc-bitcoin"`, "the coin list names the ticker")
 
 	body = rig.do(t, "1", http.MethodGet, "/gw/txns?id="+url.QueryEscape(id), nil).Body.String()
 	require.Contains(t, body, "btc-in")
 	require.Contains(t, body, "0.0015", "the 150000 satoshis it received")
+	require.Contains(t, body, `data-usd="0.0015"`)
 
 	body = rig.do(t, "1", http.MethodGet, "/send?id="+url.QueryEscape(id), nil).Body.String()
 	require.Contains(t, body, "5 sat/byte", "the normal preset, 6 blocks")
 	require.Contains(t, body, "15 sat/byte", "the fast preset, 2 blocks")
+	require.Contains(t, body, "data-usd-total hidden")
 
 	send := url.Values{"id": {id}, "to": {"bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq"}, "amount": {"0.0005"}, "preset": {"fast"}}
 	body = rig.do(t, "1", http.MethodPost, "/send/review", send).Body.String()
 	require.Contains(t, body, `hx-post="send/do"`)
+	require.Contains(t, body, `data-usd="0.0005"`)
 	require.Contains(t, body, `name="password"`)
 	require.Empty(t, rig.btc.broadcast)
 

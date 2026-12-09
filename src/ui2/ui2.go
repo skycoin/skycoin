@@ -60,6 +60,9 @@ type Page struct {
 	Coins []Coin
 	// Card is the absolute URL of the link preview image, empty when unknown.
 	Card string
+	// Price is where the page reads the USD price of its coin. Its ID is
+	// empty when the coin has none.
+	Price PriceTicker
 }
 
 // Gateway is the gateway of the page's coin, empty for a Skycoin or fiber coin.
@@ -119,4 +122,20 @@ func RequestOrigin(r *http.Request) string {
 		host = h
 	}
 	return scheme + "://" + host
+}
+
+// PriceTicker names where the browser reads a coin's USD price, as the
+// Angular wallet's price.service.ts did: a coin id at coinpaprika or coingecko.
+type PriceTicker struct {
+	ID     string
+	Source string
+}
+
+// SourceName is "coingecko" or "coinpaprika", the source the price is read
+// from. Any other source falls back to coinpaprika, as in the Angular wallet.
+func (t PriceTicker) SourceName() string {
+	if t.Source == "coingecko" {
+		return "coingecko"
+	}
+	return "coinpaprika"
 }

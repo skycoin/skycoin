@@ -5,6 +5,7 @@ import (
 	"mime"
 	"net/http"
 	"strings"
+	"sync"
 
 	"github.com/a-h/templ"
 )
@@ -24,6 +25,9 @@ type Options struct {
 	// Build, when set, names the build of what the host serves beside the
 	// pages, such as the cipher wasm, so open pages reload when it changes.
 	Build func() string
+	// ticker is where the pages read the price of a single coin's node. A
+	// host serving several coins takes it from the coin list instead.
+	ticker func() PriceTicker
 }
 
 // Handler serves the pages, reading the node through n. It expects any mount
@@ -41,6 +45,7 @@ func Handler(n Node, o Options) http.Handler {
 
 // coinHandler serves the pages of one Skycoin or fiber coin, read through n.
 func coinHandler(n Node, o Options) http.Handler {
+	o.ticker = nodePriceTicker(n)
 	mux := http.NewServeMux()
 	mux.HandleFunc("/build", serveBuild(o))
 	sendForm := func(r *http.Request) SendForm {
@@ -419,6 +424,11 @@ func render(w http.ResponseWriter, r *http.Request, o Options, c templ.Component
 	}
 	if cs, ok := r.Context().Value(coinsKey{}).(*coinState); ok {
 		p.Coin, p.Coins = cs.cur, cs.all
+		if cs.cur != nil {
+			p.Price = cs.cur.Ticker()
+		}
+	} else if o.ticker != nil {
+		p.Price = o.ticker()
 	}
 	ctx := with(r.Context(), p)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -426,5 +436,25 @@ func render(w http.ResponseWriter, r *http.Request, o Options, c templ.Component
 	w.Header().Set("Cache-Control", "no-store")
 	if err := c.Render(ctx, w); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
+	}
+}
+
+// nodePriceTicker reads the price ticker from the node's fiber config
+// (node.price_ticker_id) once, retrying while the node cannot be reached.
+func nodePriceTicker(n Node) func() PriceTicker {
+	var mu sync.Mutex
+	var got *PriceTicker
+	return func() PriceTicker {
+		mu.Lock()
+		defer mu.Unlock()
+		if got != nil {
+			return *got
+		}
+		h, err := n.Health()
+		if err != nil {
+			return PriceTicker{}
+		}
+		got = &PriceTicker{ID: h.Fiber.PriceTickerID, Source: h.Fiber.PriceTickerSource}
+		return *got
 	}
 }

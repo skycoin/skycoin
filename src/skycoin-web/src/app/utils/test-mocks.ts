@@ -32,16 +32,6 @@ export class MockTranslatePipe implements PipeTransform {
 }
 
 @Pipe({
-    name: 'tellerStatus',
-    standalone: false
-})
-export class MockTellerStatusPipe implements PipeTransform {
-  transform() {
-    return 'transformed value';
-  }
-}
-
-@Pipe({
     name: 'dateTime',
     standalone: false
 })
@@ -72,12 +62,6 @@ export class MockGlobalsService {
 
   getValidNodeVersion(): Observable<string> {
     return this.nodeVersion.pipe(filter(version => version !== null), first());
-  }
-}
-
-export class MockPurchaseService {
-  all(): Observable<any[]> {
-    return of([]);
   }
 }
 

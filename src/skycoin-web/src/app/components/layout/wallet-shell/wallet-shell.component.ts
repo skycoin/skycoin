@@ -4,7 +4,6 @@ import { Router, NavigationEnd, Event } from '@angular/router';
 import { Subscription, filter } from 'rxjs';
 import { TranslateService } from '@ngx-translate/core';
 
-import { config } from '../../../app.config';
 import { CipherProvider, InitializationResults } from '../../../services/cipher.provider';
 import { CustomMatDialogService } from '../../../services/custom-mat-dialog.service';
 import { Bip39WordListService } from '../../../services/bip39-word-list.service';
@@ -39,7 +38,6 @@ export class WalletShellComponent implements OnInit, OnDestroy {
 
   current!: number;
   highest!: number;
-  otcEnabled!: boolean;
   version!: string;
   browserCompatibleWithWasm = true;
   wasmFileLoaded = true;
@@ -95,7 +93,6 @@ export class WalletShellComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
-    this.otcEnabled = config.otcEnabled;
     this.languageService.loadLanguageSettings();
 
     this.msgBarService.msgBarComponent = this.msgBar;

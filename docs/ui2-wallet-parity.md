@@ -117,4 +117,5 @@ node with an Etherscan-style indexer, such as a local devnet.
 
 ## Out of scope
 
-The buy page used swaplab.cc, whose API no longer answers.
+The buy page used swaplab.cc, whose API no longer answers. It was removed from
+the Angular wallet too, and neither wallet has it.

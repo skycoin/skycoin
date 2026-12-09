@@ -27,7 +27,6 @@
     "wallets": "Wallets",
     "send": "Send",
     "history": "History",
-    "buy-coin": "Buy Skycoin",
     "network": "Networking",
     "blockchain": "Blockchain",
     "outputs": "Outputs",
@@ -93,31 +92,6 @@
     "done": "Password successfully changed."
   },
 
-  "buy": {
-    "deposit-address": "Choose an address to generate a BTC deposit link for:",
-    "select-address": "Select address",
-    "generate": "Generate",
-    "deposit-location": "Deposit Location",
-    "deposit-location-desc": "Choose a wallet where you'd like us to deposit your Skycoin after we receive your Bitcoin.",
-    "make-choice": "Make a choice",
-    "wallets-desc": "Each time a new wallet and address are selected, a new BTC address is generated. A single Skycoin address can have up to 5 BTC addresses assigned to it.",
-    "send": "Send Bitcoin",
-    "send-desc": "Send Bitcoin to the address below. Once received, we will deposit the Skycoin to a new address in the wallet selected above at the current rate of {{ rate }} SKY/BTC.",
-    "fraction-warning": "Only send multiple of the SKY/BTC rate! Skycoin is sent in whole number; fractional SKY is not sent!",
-    "receive": "Receive Sky",
-    "receive-desc": "After receiving your Bitcoin, we'll send you your Skycoin. It may take anywhere between 20 minutes and an hour to receive your SKY.",
-    "status-button": "Status:",
-    "check-status-button": "Check Status",
-    "new-order-button": "New Order",
-    "otc-disabled": "Sorry, otc has currently been disabled!",
-    "purchase": "Purchase Skycoin",
-    "details": "You can buy Skycoins directly from your wallet using our Skycoin Teller service. The current rate is 0.0002 BTC per SKY. To buy SKY, request a BTC deposit address. Once you have a BTC deposit address, any BTC deposits will   automatically be added to your selected address.",
-    "sky-address": "Sky address: ",
-    "bitcoin-address": "Bitcoin address:",
-    "refresh-button": "refresh",
-    "add-deposit-address": "Add deposit address",
-    "updated-at": "updated at:"
-  },
 
   "wizard": {
     "wallet-desc": "If you don't have a wallet, use the generated seed to create a new one. If you already have a wallet, toggle over to \"Load Wallet\" and enter your seed.",
@@ -473,13 +447,6 @@
     "all-addresses": "All addresses"
   },
 
-  "teller": {
-    "done": "Completed",
-    "waiting-confirm": "Waiting for confirmation",
-    "waiting-deposit": "Waiting for Bitcoin deposit",
-    "waiting-send": "Waiting to send Skycoin",
-    "unknown": "Unknown"
-  },
 
   "onboarding": {
     "disclaimer" : {

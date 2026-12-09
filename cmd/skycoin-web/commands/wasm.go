@@ -1,7 +1,7 @@
 // Package commands cmd/skycoin-web/commands/wasm.go c4-ui-wallet
 package commands
 
-import "github.com/skycoin/skycoin/src/skycoin-web/src/gui"
+import "github.com/skycoin/skycoin/src/ui2/cipherwasm"
 
 // The skycoin-lite cipher WebAssembly module and its JavaScript loader, served
 // at /assets/scripts/skycoin-lite.wasm and /assets/scripts/wasm_exec.js. The
@@ -24,7 +24,7 @@ import "github.com/skycoin/skycoin/src/skycoin-web/src/gui"
 // from the handlers below and so is linked into every importer whether or not it
 // wants it; a registered one is only linked by an importer that asks for it.
 //
-// The registry and both routes live in src/skycoin-web/src/gui, which the node
+// The registry and both routes live in src/ui2/cipherwasm, which the node
 // also uses to serve the wallet.
 
 // RegisterCipherWasm supplies the cipher wasm and the wasm_exec.js loader that
@@ -37,5 +37,5 @@ import "github.com/skycoin/skycoin/src/skycoin-web/src/gui"
 // own cipher wants: the routes are absent rather than serving an empty body that
 // would fail deep inside WebAssembly.instantiate.
 func RegisterCipherWasm(gz, execJS []byte) {
-	gui.RegisterCipherWasm(gz, execJS)
+	cipherwasm.Register(gz, execJS)
 }

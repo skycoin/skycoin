@@ -46,6 +46,15 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   now stops the explorer at startup. Operators: if `--files-folder` still
   names a deleted Angular build, remove the flag.
 
+### Changed
+
+- The cipher wasm registry moved from `src/skycoin-web/src/gui` to
+  `src/ui2/cipherwasm`, so it outlives the Angular wallet. `RegisterCipherWasm`,
+  `CipherWasmRegistered`, `CipherWasmVersion`, `ServeCipherWasm` and
+  `ServeWasmExecJS` are now `Register`, `Registered`, `Version`, `ModuleServe`
+  and `LoaderServe` there. `cmd/skycoin-web/commands.RegisterCipherWasm` is
+  unchanged.
+
 ### Removed
 
 - The Angular wallet's buy page, with its purchase service and teller

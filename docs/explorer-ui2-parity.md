@@ -19,10 +19,9 @@ Last audited against `develop` on 2026-12-08.
 
 ## Where explorer.skycoin.com comes from
 
-explorer.skycoin.com and explorer.skycoin.net are `skycoin-explorer.service`
-on the `skycoin` host (139.144.183.24), port 8081, behind Caddy
-(`caddy/Caddyfile_skycoin` in skycoin/skywire-deployments). The unit runs
-`skywire skycoin explorer`, which is this repository's `cmd/explorer/commands`
+explorer.skycoin.com and explorer.skycoin.net are served by `skywire skycoin explorer`
+running as a systemd service on a deployment host behind Caddy. The command is
+this repository's `cmd/explorer/commands`
 vendored into skywire (`cmd/skycoin/commands/root.go` there). A change here
 reaches the site after skywire bumps its skycoin dependency and the host
 updates its skywire binary. There is no Dockerfile or CI deploy for the

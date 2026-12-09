@@ -139,3 +139,9 @@ func (t PriceTicker) SourceName() string {
 	}
 	return "coinpaprika"
 }
+
+// faviconServe answers /favicon.ico, which browsers ask for at the root
+// whatever a page links.
+func faviconServe(w http.ResponseWriter, r *http.Request) {
+	http.ServeFileFS(w, r, assets, "favicon.ico")
+}

@@ -16,8 +16,8 @@ type Options struct {
 	// Empty means "angular/".
 	Classic string
 	// Root is the site root relative to where Handler is mounted. The pages
-	// take the API, the cipher, the favicon and the Angular wallet's assets
-	// from there. Empty means the mount point itself.
+	// take the API and the cipher wasm from there. Empty means the mount
+	// point itself.
 	Root string
 	// Coins, when set, is a host serving several coins, as skycoin web does.
 	// The pages then offer a coin picker and the coins' own pages.
@@ -54,6 +54,7 @@ func coinHandler(n Node, o Options) http.Handler {
 		return f
 	}
 	mux.Handle("/static/", assets)
+	mux.HandleFunc("/favicon.ico", faviconServe)
 	page := func(f func(r *http.Request) templ.Component) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			if r.Method != http.MethodGet && r.Method != http.MethodHead {

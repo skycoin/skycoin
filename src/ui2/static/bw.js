@@ -199,11 +199,11 @@
 		return out;
 	}
 
-	// BIP39 with the word list the Angular wallet ships.
+	// BIP39 with the English word list in static/.
 	var wordsReady = null;
 	function wordList() {
 		if (!wordsReady) {
-			wordsReady = fetch(root + 'assets/bip39-word-list.json').then(function (r) { return r.json(); })
+			wordsReady = fetch('static/bip39-word-list.json').then(function (r) { return r.json(); })
 				.then(function (j) { return j.list; });
 		}
 		return wordsReady;

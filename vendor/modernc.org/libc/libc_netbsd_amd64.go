@@ -20,20 +20,6 @@ type (
 	ulong = uint64
 )
 
-// int sigaction(int signum, const struct sigaction *act, struct sigaction *oldact);
-func Xsigaction(t *TLS, signum int32, act, oldact uintptr) int32 {
-	if __ccgo_strace {
-		trc("t=%v signum=%v oldact=%v, (%v:)", t, signum, oldact, origin(2))
-	}
-	panic(todo(""))
-	// if _, _, err := unix.Syscall(unix.SYS_SIGACTION, uintptr(signum), act, oldact); err != 0 {
-	// 	t.setErrno(err)
-	// 	return -1
-	// }
-
-	// return 0
-}
-
 // FILE *fopen64(const char *pathname, const char *mode);
 func Xfopen64(t *TLS, pathname, mode uintptr) uintptr {
 	if __ccgo_strace {
@@ -342,20 +328,6 @@ func Xrename(t *TLS, oldpath, newpath uintptr) int32 {
 	return 0
 }
 
-// int mknod(const char *pathname, mode_t mode, dev_t dev);
-func Xmknod(t *TLS, pathname uintptr, mode types.Mode_t, dev types.Dev_t) int32 {
-	if __ccgo_strace {
-		trc("t=%v pathname=%v mode=%v dev=%v, (%v:)", t, pathname, mode, dev, origin(2))
-	}
-	panic(todo(""))
-	// if _, _, err := unix.Syscall(unix.SYS_MKNOD, pathname, uintptr(mode), uintptr(dev)); err != 0 {
-	// 	t.setErrno(err)
-	// 	return -1
-	// }
-
-	// return 0
-}
-
 // int utime(const char *filename, const struct utimbuf *times);
 func Xutime(t *TLS, filename, times uintptr) int32 {
 	if __ccgo_strace {
@@ -392,20 +364,6 @@ func Xchown(t *TLS, pathname uintptr, owner types.Uid_t, group types.Gid_t) int3
 	}
 
 	return 0
-}
-
-// int link(const char *oldpath, const char *newpath);
-func Xlink(t *TLS, oldpath, newpath uintptr) int32 {
-	if __ccgo_strace {
-		trc("t=%v newpath=%v, (%v:)", t, newpath, origin(2))
-	}
-	panic(todo(""))
-	// if _, _, err := unix.Syscall(unix.SYS_LINK, oldpath, newpath, 0); err != 0 {
-	// 	t.setErrno(err)
-	// 	return -1
-	// }
-
-	// return 0
 }
 
 // int dup2(int oldfd, int newfd);
@@ -692,6 +650,7 @@ func Xopendir(t *TLS, name uintptr) uintptr {
 	(*darwinDir)(unsafe.Pointer(p)).h = 0
 	(*darwinDir)(unsafe.Pointer(p)).l = 0
 	(*darwinDir)(unsafe.Pointer(p)).eof = false
+	(*darwinDir)(unsafe.Pointer(p)).pos = 0
 	return p
 }
 

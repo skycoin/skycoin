@@ -49,6 +49,8 @@ func fopen(t *TLS, pathname, mode uintptr) uintptr {
 	}
 
 	p, _ := wrapFdHandle(h)
+	f, _ := winGetObject(p).(*file)
+	f.noRead, f.noWrite = streamAccess(GoString(mode))
 	return p
 }
 
@@ -75,7 +77,8 @@ func fopenHandle(t *TLS, pathname, mode uintptr) (windows.Handle, bool) {
 // same stream. If that fails, stream is closed. A NULL pathname, which would
 // change only the mode, is EINVAL, as in the UCRT. For stdin, stdout and
 // stderr the new file also becomes the process's standard handle, which child
-// processes inherit.
+// processes inherit. What the stream buffered is written out first, and the new
+// file gets the default buffering.
 func Xfreopen(t *TLS, pathname, mode, stream uintptr) (r uintptr) {
 	if __ccgo_strace {
 		trc("t=%v pathname=%v mode=%v stream=%v, (%v:)", t, pathname, mode, stream, origin(2))
@@ -92,6 +95,10 @@ func Xfreopen(t *TLS, pathname, mode, stream uintptr) (r uintptr) {
 		return 0
 	}
 
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	f.flush()
 	std := stdHandleOf(f._fd)
 	if std == 0 {
 		windows.Close(f.Handle) // C: "Failure to close the file is ignored."
@@ -102,7 +109,9 @@ func Xfreopen(t *TLS, pathname, mode, stream uintptr) (r uintptr) {
 		return 0
 	}
 
-	f.Handle, f.hadErr, f.eof, f.unget, f.popen = h, false, false, -1, nil
+	f.Handle, f.hadErr, f.eof, f.popen = h, false, false, nil
+	f.noRead, f.noWrite = streamAccess(GoString(mode))
+	f.resetBuf()
 	if std != 0 {
 		windows.SetStdHandle(std, h)
 	}

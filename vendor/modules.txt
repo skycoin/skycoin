@@ -116,7 +116,7 @@ github.com/mattn/go-isatty
 # github.com/mgutz/ansi v0.0.0-20200706080929-d51e80ef957d
 ## explicit
 github.com/mgutz/ansi
-# github.com/ncruces/go-strftime v1.1.0
+# github.com/ncruces/go-strftime v1.2.1
 ## explicit; go 1.24
 github.com/ncruces/go-strftime
 # github.com/pelletier/go-toml/v2 v2.4.3
@@ -148,8 +148,8 @@ github.com/sirupsen/logrus
 # github.com/skycoin/encodertest v0.0.0-20190217072920-14c2e31898b9
 ## explicit
 github.com/skycoin/encodertest
-# github.com/spf13/afero v1.15.0
-## explicit; go 1.23.0
+# github.com/spf13/afero v1.16.1
+## explicit; go 1.26.0
 github.com/spf13/afero
 github.com/spf13/afero/internal/common
 github.com/spf13/afero/mem
@@ -216,7 +216,7 @@ golang.org/x/text/unicode/norm
 # golang.org/x/time v0.16.0
 ## explicit; go 1.26.0
 golang.org/x/time/rate
-# modernc.org/libc v1.82.13
+# modernc.org/libc v1.83.2
 ## explicit; go 1.26.0
 modernc.org/libc
 modernc.org/libc/errno
@@ -248,7 +248,7 @@ modernc.org/libc/wctype
 # modernc.org/mathutil v1.7.1
 ## explicit; go 1.21
 modernc.org/mathutil
-# modernc.org/memory v1.13.0
+# modernc.org/memory v1.13.2
 ## explicit; go 1.23.0
 modernc.org/memory
 # modernc.org/sqlite v1.64.0
@@ -256,11 +256,12 @@ modernc.org/memory
 modernc.org/sqlite
 modernc.org/sqlite/lib
 modernc.org/sqlite/vtab
-# mvdan.cc/sh/v3 v3.14.1
+# mvdan.cc/sh/v3 v3.15.0
 ## explicit; go 1.26.0
 mvdan.cc/sh/v3/expand
 mvdan.cc/sh/v3/fileutil
 mvdan.cc/sh/v3/internal
+mvdan.cc/sh/v3/internal/arithm
 mvdan.cc/sh/v3/pattern
 mvdan.cc/sh/v3/shell
 mvdan.cc/sh/v3/syntax

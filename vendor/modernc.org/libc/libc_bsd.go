@@ -7,6 +7,7 @@
 package libc // import "modernc.org/libc"
 
 import (
+	"math"
 	"runtime"
 	"sync"
 	"unsafe"
@@ -122,4 +123,31 @@ func Xtime(t *TLS, tloc uintptr) types.Time_t {
 		*(*types.Time_t)(unsafe.Pointer(tloc)) = types.Time_t(tv.Sec)
 	}
 	return types.Time_t(tv.Sec)
+}
+
+// int utimensat(int dirfd, const char *pathname, const struct timespec times[2], int flags);
+func Xutimensat(t *TLS, dirfd int32, pathname, times uintptr, flags int32) int32 {
+	if __ccgo_strace {
+		trc("t=%v dirfd=%v pathname=%v times=%v flags=%v, (%v:)", t, dirfd, pathname, times, flags, origin(2))
+	}
+	if err := unix.UtimesNanoAt(int(dirfd), GoString(pathname), timespecs(times), int(flags)); err != nil {
+		t.setErrno(err)
+		return -1
+	}
+
+	return 0
+}
+
+// signbit(x) of <math.h> calls __signbitf for a float and __signbitl for a long
+// double on all three BSDs. For a double, FreeBSD and OpenBSD call __signbit,
+// NetBSD calls __signbitd.
+
+// int __signbitf(float x);
+func X__signbitf(t *TLS, x float32) int32 {
+	return int32(math.Float32bits(x) >> 31)
+}
+
+// int __signbitl(long double x);
+func X__signbitl(t *TLS, x float64) int32 {
+	return int32(math.Float64bits(x) >> 63)
 }

@@ -567,3 +567,114 @@ func strerrorText(errnum int32) (s string, known bool) {
 
 	return strerrorUnknown, false
 }
+
+var (
+	// char *optarg;
+	Xoptarg uintptr
+	// int optind;
+	Xoptind int32 = 1
+	// int opterr;
+	Xopterr int32 = 1
+	// int optopt;
+	Xoptopt int32
+	// int optreset;
+	Xoptreset int32
+
+	getoptPos   int32
+	getoptState = getoptVars{&Xoptarg, &Xoptind, &Xopterr, &Xoptopt, &Xoptreset, &getoptPos, getoptMsg}
+)
+
+// getoptMsg writes a getopt error message to stderr, see getoptVars.msg.
+func getoptMsg(t *TLS, a uintptr, b string, c uintptr, l int) {
+	var s []byte
+	if a != 0 {
+		s = append(s, GoString(a)...)
+	}
+	s = append(s, b...)
+	s = append(s, unsafe.Slice((*byte)(unsafe.Pointer(c)), l)...)
+	s = append(s, '\n')
+	p := Xmalloc(t, types.Size_t(len(s)))
+	if p == 0 {
+		return
+	}
+
+	copy(unsafe.Slice((*byte)(unsafe.Pointer(p)), len(s)), s)
+	Xfwrite(t, p, 1, types.Size_t(len(s)), Xstderr)
+	Xfree(t, p)
+}
+
+// int getopt(int argc, char * const argv[], const char *optstring);
+func Xgetopt(t *TLS, argc int32, argv, optstring uintptr) int32 {
+	if __ccgo_strace {
+		trc("t=%v argc=%v argv=%v optstring=%v, (%v:)", t, argc, argv, optstring, origin(2))
+	}
+	return getoptState.getopt(t, argc, argv, optstring)
+}
+
+// int getopt_long(int argc, char * const argv[], const char *optstring, const struct option *longopts, int *longindex);
+func Xgetopt_long(t *TLS, argc int32, argv, optstring, longopts, longindex uintptr) int32 {
+	if __ccgo_strace {
+		trc("t=%v argc=%v argv=%v optstring=%v longopts=%v longindex=%v, (%v:)", t, argc, argv, optstring, longopts, longindex, origin(2))
+	}
+	return getoptState.getoptLong(t, argc, argv, optstring, longopts, longindex, false)
+}
+
+// int getopt_long_only(int argc, char * const argv[], const char *optstring, const struct option *longopts, int *longindex);
+func Xgetopt_long_only(t *TLS, argc int32, argv, optstring, longopts, longindex uintptr) int32 {
+	if __ccgo_strace {
+		trc("t=%v argc=%v argv=%v optstring=%v longopts=%v longindex=%v, (%v:)", t, argc, argv, optstring, longopts, longindex, origin(2))
+	}
+	return getoptState.getoptLong(t, argc, argv, optstring, longopts, longindex, true)
+}
+
+// int inet_aton(const char *cp, struct in_addr *inp);
+func Xinet_aton(t *TLS, cp, inp uintptr) int32 {
+	if __ccgo_strace {
+		trc("t=%v cp=%v inp=%v, (%v:)", t, cp, inp, origin(2))
+	}
+	a, ok := inetAton(cp)
+	if !ok {
+		return 0
+	}
+
+	*(*[4]byte)(unsafe.Pointer(inp)) = a
+	return 1
+}
+
+// int lchown(const char *pathname, uid_t owner, gid_t group);
+func Xlchown(t *TLS, pathname uintptr, owner types.Uid_t, group types.Gid_t) int32 {
+	if __ccgo_strace {
+		trc("t=%v pathname=%v owner=%v group=%v, (%v:)", t, pathname, owner, group, origin(2))
+	}
+	if err := unix.Lchown(GoString(pathname), int(int32(owner)), int(int32(group))); err != nil {
+		t.setErrno(err)
+		return -1
+	}
+
+	return 0
+}
+
+// int truncate(const char *path, off_t length);
+func Xtruncate(t *TLS, path uintptr, length types.Off_t) int32 {
+	if __ccgo_strace {
+		trc("t=%v path=%v length=%v, (%v:)", t, path, length, origin(2))
+	}
+	if err := unix.Truncate(GoString(path), int64(length)); err != nil {
+		t.setErrno(err)
+		return -1
+	}
+
+	return 0
+}
+
+// timespecs converts the two struct timespec at p, a null p means now.
+func timespecs(p uintptr) []unix.Timespec {
+	if p == 0 {
+		return nil
+	}
+
+	return []unix.Timespec{
+		*(*unix.Timespec)(unsafe.Pointer(p)),
+		*(*unix.Timespec)(unsafe.Pointer(p + unsafe.Sizeof(unix.Timespec{}))),
+	}
+}

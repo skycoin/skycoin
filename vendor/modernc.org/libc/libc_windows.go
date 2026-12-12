@@ -298,10 +298,21 @@ type file struct {
 	t      uintptr
 	popen  *exec.Cmd // the command of a stream from _popen, _pclose waits for it
 	windows.Handle
+
+	// The buffers, see stdio_windows.go. mu guards them and the fields
+	// above.
+	mu      sync.Mutex
+	bufMode int32  // stdio.X_IOFBF, X_IOLBF or X_IONBF
+	bufSize int    // the size of the buffer
+	rbuf    []byte // read ahead, rbuf[rpos:] is not consumed yet
+	rpos    int
+	wbuf    []byte // written, not yet written out
+	noRead  bool   // the stream was opened for writing only
+	noWrite bool   // the stream was opened for reading only
 }
 
 func addFile(hdl windows.Handle, fd int32) uintptr {
-	var f = file{_fd: fd, Handle: hdl, unget: -1}
+	var f = file{_fd: fd, Handle: hdl, unget: -1, bufMode: defaultBufMode(fd), bufSize: streamBufSize}
 	w_fdLock.Lock()
 	defer w_fdLock.Unlock()
 	w_fd_to_file[fd] = &f
@@ -415,29 +426,20 @@ func newFile(t *TLS, fd int32) uintptr {
 	return 0
 }
 
+// close writes out the buffered output of f and closes it. It returns EOF if
+// either fails.
 func (f *file) close(t *TLS) int32 {
+	err := f.flush()
 	remFile(f)
-	err := windows.Close(f.Handle)
+	if e := windows.Close(f.Handle); err == nil {
+		err = e
+	}
 	if err != nil {
-		return (-1) // EOF
+		t.setErrno(err)
+		return stdio.EOF
 	}
+
 	return 0
-}
-
-func fwrite(fd int32, b []byte) (int, error) {
-	f, ok := fdToFile(fd)
-	if fd == unistd.STDOUT_FILENO && (!ok || f.Handle == windows.Handle(os.Stdout.Fd())) {
-		return write(b) // os.File writes UTF-8 to a console as such
-	}
-
-	if !ok {
-		return -1, windows.ERROR_INVALID_HANDLE
-	}
-
-	if dmesgs {
-		dmesg("%v: fd %v: %s", origin(1), fd, b)
-	}
-	return f.write(b)
 }
 
 // int fprintf(FILE *stream, const char *format, ...);
@@ -451,7 +453,11 @@ func Xfprintf(t *TLS, stream, format, args uintptr) int32 {
 		return -1
 	}
 
-	n, err := fwrite(f._fd, printf(format, args))
+	b := printf(format, args)
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	n, err := f.put(b)
 	if err != nil {
 		f.setErr()
 		t.setErrno(err)
@@ -1255,14 +1261,6 @@ func Xgetpwuid(t *TLS, uid uint32) uintptr {
 // 	p.Fpw_shell = cString(t, shell)
 // }
 
-// int setvbuf(FILE *stream, char *buf, int mode, size_t size);
-func Xsetvbuf(t *TLS, stream, buf uintptr, mode int32, size types.Size_t) int32 {
-	if __ccgo_strace {
-		trc("t=%v buf=%v mode=%v size=%v, (%v:)", t, buf, mode, size, origin(2))
-	}
-	return 0 //TODO
-}
-
 // int raise(int sig);
 func Xraise(t *TLS, sig int32) int32 {
 	if __ccgo_strace {
@@ -1782,11 +1780,12 @@ func Xperror(tls *TLS, msg uintptr) {
 	if __ccgo_strace {
 		trc("tls=%v msg=%v, (%v:)", tls, msg, origin(2))
 	}
+	var s string
 	if msg != 0 && *(*int8)(unsafe.Pointer(msg)) != 0 {
-		fmt.Fprintf(os.Stderr, "%s: ", GoString(msg))
+		s = GoString(msg) + ": "
 	}
 	errstr := Xstrerror(tls, *(*int32)(unsafe.Pointer(X__errno_location(tls))))
-	fmt.Fprintf(os.Stderr, "%s\n", GoString(errstr))
+	fwrite(unistd.STDERR_FILENO, []byte(s+GoString(errstr)+"\n"))
 }
 
 // int pclose(FILE *stream);
@@ -1964,19 +1963,34 @@ func Xabort(t *TLS) {
 
 // int fflush(FILE *stream);
 //
-// The streams are not buffered, so there is nothing to write out. fflush is not
-// fsync: FlushFileBuffers would wait for the disk, fail on devices such as NUL
-// and block on a pipe until its reader has read everything.
+// fflush writes out what the stream buffered, or what all streams buffered
+// when stream is NULL. It is not fsync: FlushFileBuffers would wait for the
+// disk, fail on devices such as NUL and block on a pipe until its reader has
+// read everything.
 func Xfflush(t *TLS, stream uintptr) int32 {
 	if __ccgo_strace {
 		trc("t=%v stream=%v, (%v:)", t, stream, origin(2))
 	}
 	if stream == 0 {
+		if err := flushAll(false); err != nil {
+			t.setErrno(err)
+			return stdio.EOF
+		}
+
 		return 0
 	}
 
-	if _, ok := winGetObject(stream).(*file); !ok {
+	f, ok := winGetObject(stream).(*file)
+	if !ok {
 		t.setErrno(errno.EBADF)
+		return stdio.EOF
+	}
+
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	if err := f.flush(); err != nil {
+		t.setErrno(err)
 		return stdio.EOF
 	}
 
@@ -1999,28 +2013,13 @@ func Xfread(t *TLS, ptr uintptr, size, nmemb types.Size_t, stream uintptr) types
 
 	var sz = size * nmemb
 	var obuf = ((*RawMem)(unsafe.Pointer(ptr)))[:sz]
-	var n int
-	if c := f.unget; c >= 0 {
-		f.unget = -1
-		obuf[0] = byte(c)
-		n = 1
-	}
-	// A pipe or the console can return less than asked for before the end, so
-	// read until the count is full, the end or an error.
-	for types.Size_t(n) < sz {
-		m, err := windows.Read(f.Handle, obuf[n:])
-		if err != nil {
-			f.setErr()
-			t.setErrno(err)
-			break
-		}
+	f.mu.Lock()
+	defer f.mu.Unlock()
 
-		if m == 0 {
-			f.eof = true
-			break
-		}
-
-		n += m
+	n, err := f.read(obuf)
+	if err != nil {
+		f.setErr()
+		t.setErrno(err)
 	}
 
 	if dmesgs {
@@ -2047,7 +2046,10 @@ func Xfwrite(t *TLS, ptr uintptr, size, nmemb types.Size_t, stream uintptr) type
 
 	var sz = size * nmemb
 	var obuf = ((*RawMem)(unsafe.Pointer(ptr)))[:sz]
-	n, err := f.write(obuf)
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	n, err := f.put(obuf)
 	if err != nil {
 		f.setErr()
 		t.setErrno(err)
@@ -2070,6 +2072,10 @@ func Xfclose(t *TLS, stream uintptr) int32 {
 		t.setErrno(errno.EBADF)
 		return -1
 	}
+
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
 	return f.close(t)
 }
 
@@ -2083,7 +2089,10 @@ func Xfputc(t *TLS, c int32, stream uintptr) int32 {
 		t.setErrno(errno.EBADF)
 		return -1
 	}
-	if _, err := fwrite(f._fd, []byte{byte(c)}); err != nil {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	if _, err := f.put([]byte{byte(c)}); err != nil {
 		f.setErr()
 		t.setErrno(err)
 		return -1
@@ -2101,8 +2110,18 @@ func Xfseek(t *TLS, stream uintptr, offset long, whence int32) int32 {
 		t.setErrno(errno.EBADF)
 		return -1
 	}
-	f.eof = false
-	f.unget = -1
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	if err := f.flush(); err != nil {
+		t.setErrno(err)
+		return -1
+	}
+
+	if whence == unistd.SEEK_CUR {
+		offset -= long(f.unread())
+	}
+	f.rbuf, f.rpos, f.unget, f.eof = f.rbuf[:0], 0, -1, false
 	if n := Xlseek(t, f._fd, types.Off_t(offset), whence); n < 0 {
 		if dmesgs {
 			dmesg("%v: fd %v, off %#x, whence %v: %v", origin(1), f._fd, offset, whenceStr(whence), n)
@@ -2128,11 +2147,16 @@ func Xftell(t *TLS, stream uintptr) long {
 		return -1
 	}
 
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
 	n := Xlseek(t, f._fd, 0, windows.FILE_CURRENT)
 	if n < 0 {
 		f.setErr()
 		return -1
 	}
+
+	n += types.Off_t(len(f.wbuf) - f.unread())
 
 	if dmesgs {
 		dmesg("%v: fd %v, n %#x: ok %#x", origin(1), f._fd, n, long(n))
@@ -2151,6 +2175,9 @@ func Xferror(t *TLS, stream uintptr) int32 {
 		return -1
 	}
 
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
 	return Bool32(f.err())
 }
 
@@ -2165,25 +2192,17 @@ func Xfgetc(t *TLS, stream uintptr) int32 {
 		return stdio.EOF
 	}
 
-	if c := f.unget; c >= 0 {
-		f.unget = -1
-		return c
-	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
 
-	var buf [1]byte
-	n, err := windows.Read(f.Handle, buf[:])
+	c, err := f.getc()
 	if err != nil {
 		f.setErr()
 		t.setErrno(err)
 		return stdio.EOF
 	}
 
-	if n == 0 {
-		f.eof = true
-		return stdio.EOF
-	}
-
-	return int32(buf[0])
+	return c
 }
 
 // int ungetc(int c, FILE *stream);
@@ -2192,7 +2211,14 @@ func Xungetc(t *TLS, c int32, stream uintptr) int32 {
 		trc("t=%v c=%v stream=%v, (%v:)", t, c, stream, origin(2))
 	}
 	f, ok := winGetObject(stream).(*file)
-	if !ok || c == stdio.EOF || f.unget >= 0 {
+	if !ok || c == stdio.EOF {
+		return stdio.EOF
+	}
+
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	if f.unget >= 0 {
 		return stdio.EOF
 	}
 
@@ -2212,6 +2238,9 @@ func Xfeof(t *TLS, stream uintptr) int32 {
 		return 0
 	}
 
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
 	return Bool32(f.eof)
 }
 
@@ -2221,8 +2250,10 @@ func Xclearerr(t *TLS, stream uintptr) {
 		trc("t=%v stream=%v, (%v:)", t, stream, origin(2))
 	}
 	if f, ok := winGetObject(stream).(*file); ok {
+		f.mu.Lock()
 		f.hadErr = false
 		f.eof = false
+		f.mu.Unlock()
 	}
 }
 
@@ -2244,8 +2275,11 @@ func Xfputs(t *TLS, s, stream uintptr) int32 {
 		t.setErrno(errno.EBADF)
 		return -1
 	}
-	gS := GoString(s)
-	if _, err := fwrite(f._fd, []byte(gS)); err != nil {
+	b := []byte(GoString(s))
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	if _, err := f.put(b); err != nil {
 		f.setErr()
 		t.setErrno(err)
 		return -1
@@ -6578,6 +6612,7 @@ func X_popen(t *TLS, command, mode uintptr) uintptr {
 	stream, _ := wrapFdHandle(h)
 	f, _ := winGetObject(stream).(*file)
 	f.popen = cmd
+	f.noRead, f.noWrite = !read, read
 	return stream
 }
 
@@ -6635,13 +6670,21 @@ func X_pclose(t *TLS, stream uintptr) int32 {
 		trc("t=%v stream=%v, (%v:)", t, stream, origin(2))
 	}
 	f, ok := winGetObject(stream).(*file)
-	if !ok || f.popen == nil {
+	if !ok {
 		t.setErrno(errno.EINVAL)
 		return -1
 	}
 
+	f.mu.Lock()
 	cmd := f.popen
+	if cmd == nil {
+		f.mu.Unlock()
+		t.setErrno(errno.EINVAL)
+		return -1
+	}
+
 	f.close(t)
+	f.mu.Unlock()
 	return waitExitCode(t, cmd)
 }
 
@@ -6710,7 +6753,9 @@ func Xrewind(t *TLS, stream uintptr) {
 	if __ccgo_strace {
 		trc("t=%v stream=%v, (%v:)", t, stream, origin(2))
 	}
-	Xfseek(t, stream, 0, unistd.SEEK_SET)
+	if Xfseek(t, stream, 0, unistd.SEEK_SET) == 0 {
+		Xclearerr(t, stream)
+	}
 }
 
 // __atomic_load_n
@@ -8541,6 +8586,7 @@ func dup2(t *TLS, oldfd, newfd int32) int32 {
 	}
 
 	if old, ok := fdToFile(newfd); ok {
+		flushFile(old)
 		remFile(old)
 		windows.Close(old.Handle)
 	}
@@ -8583,6 +8629,7 @@ func WrapWindowsHandle(h windows.Handle) int32 {
 // descriptor closes h.
 func WrapWindowsHandleAt(h windows.Handle, fd int32) {
 	if old, ok := fdToFile(fd); ok {
+		flushFile(old)
 		remFile(old)
 	}
 	addFile(h, fd)
@@ -8602,6 +8649,7 @@ func ReleaseWindowsHandle(fd int32) (windows.Handle, bool) {
 		return windows.InvalidHandle, false
 	}
 
+	flushFile(f)
 	remFile(f)
 	return f.Handle, true
 }

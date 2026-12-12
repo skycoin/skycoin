@@ -3,6 +3,7 @@ package strftime
 import (
 	"bytes"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -209,6 +210,12 @@ func layout(fmt string, parsing bool) (string, error) {
 
 	parser.format = func(spec, flag byte) error {
 		if layout := goLayout(spec, flag, parsing); layout != "" {
+			if parsing && mergesUnderscore(dst, layout) {
+				layout = goLayout(spec, flag, false)
+			}
+			if mergesUnderscore(dst, layout) {
+				return formatError{message: "cannot follow '_'"}
+			}
 			dst = append(dst, layout...)
 			return nil
 		}
@@ -309,6 +316,22 @@ func century(t time.Time) int {
 		c--
 	}
 	return c
+}
+
+// mergesUnderscore reports whether Go would read
+// the '_' ending dst and the start of layout
+// as a single _2 or __2 element.
+func mergesUnderscore(dst []byte, layout string) bool {
+	if !bytes.HasSuffix(dst, []byte("_")) {
+		return false
+	}
+	if strings.HasPrefix(layout, "_2") {
+		return true
+	}
+	if !strings.HasPrefix(layout, "2") {
+		return false
+	}
+	return bytes.HasSuffix(dst, []byte("__")) || !strings.HasPrefix(layout, "2006")
 }
 
 func appendWeekNumber(dst []byte, t time.Time, flag byte, sunday bool) []byte {

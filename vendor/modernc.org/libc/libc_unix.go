@@ -47,6 +47,10 @@ var (
 	signalCh   chan os.Signal
 	signalTls  *TLS
 	signalInit sync.Once
+
+	// signalFlags holds the sa_flags of each signal's handler, guarded by
+	// signalsMu like signals. signal sets them to zero.
+	signalFlags [signal.NSIG]int32
 )
 
 func startSignalHandler() {
@@ -54,17 +58,42 @@ func startSignalHandler() {
 	signalTls = NewTLS()
 	go func() {
 		for sig := range signalCh {
-			if s, ok := sig.(unix.Signal); ok {
-				signum := int32(s)
-				signalsMu.Lock()
-				handler := signals[signum]
-				signalsMu.Unlock()
-				if handler != 0 && handler != signal.SIG_DFL && handler != signal.SIG_IGN {
-					var f func(*TLS, int32)
-					*(*uintptr)(unsafe.Pointer(&f)) = handler
-					f(signalTls, signum)
-				}
+			s, ok := sig.(unix.Signal)
+			if !ok {
+				continue
 			}
+
+			signum := int32(s)
+			signalsMu.Lock()
+			handler := signals[signum]
+			flags := signalFlags[signum]
+			isFunc := handler != 0 && handler != signal.SIG_DFL && handler != signal.SIG_IGN
+			if isFunc && flags&signal.SA_RESETHAND != 0 {
+				signals[signum] = signal.SIG_DFL
+				signalFlags[signum] = 0
+				gosignal.Reset(s)
+			}
+			signalsMu.Unlock()
+			if !isFunc {
+				continue
+			}
+
+			if flags&signal.SA_SIGINFO == 0 {
+				var f func(*TLS, int32)
+				*(*uintptr)(unsafe.Pointer(&f)) = handler
+				f(signalTls, signum)
+				continue
+			}
+
+			// si_signo is the first member of siginfo_t on every port.
+			info := Xcalloc(signalTls, 1, types.Size_t(unsafe.Sizeof(signal.Siginfo_t{})))
+			if info != 0 {
+				*(*int32)(unsafe.Pointer(info)) = signum
+			}
+			var f func(*TLS, int32, uintptr, uintptr)
+			*(*uintptr)(unsafe.Pointer(&f)) = handler
+			f(signalTls, signum, info, 0)
+			Xfree(signalTls, info)
 		}
 	}()
 }
@@ -81,6 +110,7 @@ func Xsignal(t *TLS, signum int32, handler uintptr) uintptr { //TODO use sigacti
 
 	r := signals[signum]
 	signals[signum] = handler
+	signalFlags[signum] = 0
 	switch handler {
 	case signal.SIG_DFL:
 		gosignal.Reset(unix.Signal(signum))
@@ -187,22 +217,6 @@ func pathconf(t *TLS, name int32) long {
 
 	t.setErrno(errno.EINVAL)
 	return -1
-}
-
-// ssize_t recvfrom(int sockfd, void *buf, size_t len, int flags, struct sockaddr *src_addr, socklen_t *addrlen);
-func Xrecvfrom(t *TLS, sockfd int32, buf uintptr, len types.Size_t, flags int32, src_addr, addrlen uintptr) types.Ssize_t {
-	if __ccgo_strace {
-		trc("t=%v sockfd=%v buf=%v len=%v flags=%v addrlen=%v, (%v:)", t, sockfd, buf, len, flags, addrlen, origin(2))
-	}
-	panic(todo(""))
-}
-
-// ssize_t sendto(int sockfd, const void *buf, size_t len, int flags, const struct sockaddr *dest_addr, socklen_t addrlen);
-func Xsendto(t *TLS, sockfd int32, buf uintptr, len types.Size_t, flags int32, src_addr uintptr, addrlen socklen_t) types.Ssize_t {
-	if __ccgo_strace {
-		trc("t=%v sockfd=%v buf=%v len=%v flags=%v src_addr=%v addrlen=%v, (%v:)", t, sockfd, buf, len, flags, src_addr, addrlen, origin(2))
-	}
-	panic(todo(""))
 }
 
 // void srand48(long int seedval);

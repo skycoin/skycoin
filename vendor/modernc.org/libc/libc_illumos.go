@@ -2160,3 +2160,32 @@ func Xpthread_mutexattr_settype(tls *TLS, a uintptr, type1 int32) int32 {
 // tmSetZone would set the zone fields of tm, which this struct tm does not
 // have.
 func tmSetZone(tm *ctime.Tm, name string, off int) {}
+
+// int statvfs(const char *restrict path, struct statvfs *restrict buf);
+func Xstatvfs(t *TLS, path uintptr, buf uintptr) int32 {
+	if __ccgo_strace {
+		trc("t=%v path=%v buf=%v, (%v:)", t, path, buf, origin(2))
+	}
+	if err := unix.Statvfs(GoString(path), (*unix.Statvfs_t)(unsafe.Pointer(buf))); err != nil {
+		t.setErrno(err)
+		return -1
+	}
+
+	return 0
+}
+
+// ssize_t recvfrom(int sockfd, void *buf, size_t len, int flags, struct sockaddr *src_addr, socklen_t *addrlen);
+func Xrecvfrom(t *TLS, sockfd int32, buf uintptr, len types.Size_t, flags int32, src_addr, addrlen uintptr) types.Ssize_t {
+	if __ccgo_strace {
+		trc("t=%v sockfd=%v buf=%v len=%v flags=%v src_addr=%v addrlen=%v, (%v:)", t, sockfd, buf, len, flags, src_addr, addrlen, origin(2))
+	}
+	return types.Ssize_t(t.libcall64(&libc_ccgo_recvfrom, uintptr(sockfd), buf, uintptr(len), uintptr(flags), src_addr, addrlen))
+}
+
+// ssize_t sendto(int sockfd, const void *buf, size_t len, int flags, const struct sockaddr *dest_addr, socklen_t addrlen);
+func Xsendto(t *TLS, sockfd int32, buf uintptr, len types.Size_t, flags int32, dest_addr uintptr, addrlen socklen_t) types.Ssize_t {
+	if __ccgo_strace {
+		trc("t=%v sockfd=%v buf=%v len=%v flags=%v dest_addr=%v addrlen=%v, (%v:)", t, sockfd, buf, len, flags, dest_addr, addrlen, origin(2))
+	}
+	return types.Ssize_t(t.libcall64(&libc_ccgo_sendto, uintptr(sockfd), buf, uintptr(len), uintptr(flags), dest_addr, uintptr(addrlen)))
+}

@@ -759,7 +759,6 @@ _2:
 		}
 		return *(*complex128)(unsafe.Pointer(&v3))
 	}
-	return r
 }
 
 func Xcacoshf(tls *TLS, z complex64) (r complex64) {
@@ -794,7 +793,6 @@ _2:
 		}
 		return *(*complex64)(unsafe.Pointer(&v3))
 	}
-	return r
 }
 
 func Xcacoshl(tls *TLS, z complex128) (r complex128) {
@@ -1520,7 +1518,6 @@ func Xcexp(tls *TLS, z complex128) (r complex128) {
 		}
 		return *(*complex128)(unsafe.Pointer(&v1))
 	}
-	return r
 }
 
 var _exp_ovfl1 = uint32(0x42b17218)  /* MAX_EXP * ln2 ~= 88.722839355 */
@@ -1600,7 +1597,6 @@ func Xcexpf(tls *TLS, z complex64) (r complex64) {
 		}
 		return *(*complex64)(unsafe.Pointer(&v1))
 	}
-	return r
 }
 
 // C documentation
@@ -2421,7 +2417,6 @@ _9:
 		}
 		return *(*complex64)(unsafe.Pointer(&v1))
 	}
-	return r
 }
 
 // C documentation
@@ -24054,7 +24049,6 @@ func X__putenv(tls *TLS, s uintptr, l Tsize_t, r uintptr) (r1 int32) {
 		X__env_rm_add(tls, uintptr(0), r)
 	}
 	return 0
-	goto oom
 oom:
 	;
 	Xfree(tls, r)
@@ -24716,7 +24710,6 @@ func Xfcntl(tls *TLS, fd int32, cmd int32, va uintptr) (r int32) {
 	default:
 		return int32(X__syscall_ret(tls, Uint64FromInt64(X__syscall3(tls, int64(SYS_fcntl), int64(fd), int64(cmd), Int64FromUint64(arg)))))
 	}
-	return r
 }
 
 func Xopen(tls *TLS, filename uintptr, flags int32, va uintptr) (r int32) {
@@ -25826,12 +25819,10 @@ func X__floatscan(tls *TLS, f uintptr, prec int32, pok int32) (r float64) {
 				}
 			}
 			return float64(X__builtin_nanf(tls, __ccgo_ts))
-			goto _23
 		_23:
 			;
 			i = i + 1
 		}
-		return float64(X__builtin_nanf(tls, __ccgo_ts))
 	}
 	if i != 0 {
 		if (*TFILE)(unsafe.Pointer(f)).Fshlim >= 0 {
@@ -30066,7 +30057,6 @@ func X__mo_lookup(tls *TLS, p uintptr, size Tsize_t, s uintptr) (r uintptr) {
 		goto _1
 	_1:
 	}
-	return uintptr(0)
 }
 
 const __USE_GNU_GETTEXT = 1
@@ -97170,7 +97160,6 @@ func _uni_to_jis(tls *TLS, c uint32) (r uint32) {
 		goto _1
 	_1:
 	}
-	return r
 }
 
 func _iconv__ccgo_gp(tls *TLS, cd Ticonv_t, in uintptr, inb uintptr, out unsafe.Pointer, outb uintptr) (r Tsize_t) {
@@ -97260,7 +97249,6 @@ func _iconv__ccgo_gp(tls *TLS, cd Ticonv_t, in uintptr, inb uintptr, out unsafe.
 		default:
 			goto _22
 		}
-		goto _23
 	_2:
 		;
 		if c < uint32(128) {
@@ -97808,7 +97796,6 @@ func _iconv__ccgo_gp(tls *TLS, cd Ticonv_t, in uintptr, inb uintptr, out unsafe.
 		case int32(UTF_32BE):
 			goto _50
 		}
-		goto _51
 	_35:
 		;
 		if *(*Tsize_t)(__ccgo_ptr(outb)) < uint64(4) {
@@ -98116,19 +98103,16 @@ func _iconv__ccgo_gp(tls *TLS, cd Ticonv_t, in uintptr, inb uintptr, out unsafe.
 	}
 	*(*Tlocale_t)(__ccgo_ptr(ploc)) = loc
 	return x
-	goto ilseq
 ilseq:
 	;
 	err = int32(EILSEQ)
 	x = Uint64FromInt32(-Int32FromInt32(1))
 	goto end
-	goto toobig
 toobig:
 	;
 	err = int32(E2BIG)
 	x = Uint64FromInt32(-Int32FromInt32(1))
 	goto end
-	goto starved
 starved:
 	;
 	err = int32(EINVAL)
@@ -98774,7 +98758,6 @@ func _evalbinop(tls *TLS, st unsafe.Pointer, s uintptr, minprec int32, d int32) 
 		goto _1
 	_1:
 	}
-	return r
 }
 
 var _prec = [14]uint8{
@@ -99036,7 +99019,6 @@ _4:
 			goto _7
 		}
 		break
-		goto _7
 	_7:
 		;
 		fmt = fmt + 1
@@ -99101,7 +99083,6 @@ _4:
 _2:
 	;
 	goto _3
-	goto _1
 _1:
 	;
 	return int64(s) - int64(s0)
@@ -100367,7 +100348,6 @@ _26:
 	;
 	i = i - 1
 	goto _27
-	goto _25
 _25:
 	;
 	i = jz
@@ -100554,7 +100534,6 @@ func X__sin(tls *TLS, x float64, y float64, iy int32) (r1 float64) {
 	} else {
 		return x - (Tdouble_t(z*(float64(Float64FromFloat64(0.5)*y)-float64(v*r))) - y - Tdouble_t(v*_S1))
 	}
-	return r1
 }
 
 // C documentation
@@ -101405,7 +101384,6 @@ _2:
 	default: /* case 3 */
 		return z - _pi_lo - _pi /* atan(-,-) */
 	}
-	return r
 }
 
 var _pi1 = float32(3.141592741)                              /* 0x40490fdb */
@@ -101520,7 +101498,6 @@ _2:
 	default: /* case 3 */
 		return z - _pi_lo1 - _pi1 /* atan(-,-) */
 	}
-	return r
 }
 
 func Xatan2l(tls *TLS, y float64, x float64) (r float64) {
@@ -102203,7 +102180,6 @@ func Xcos(tls *TLS, x3 float64) (r float64) {
 	default:
 		return X__sin(tls, (*(*[2]float64)(__ccgo_ptr(bp)))[0], (*(*[2]float64)(__ccgo_ptr(bp)))[int32(1)], int32(1))
 	}
-	return r
 }
 
 // C documentation
@@ -102295,7 +102271,6 @@ func Xcosf(tls *TLS, x3 float32) (r float32) {
 	default:
 		return X__sindf(tls, *(*float64)(__ccgo_ptr(bp)))
 	}
-	return r
 }
 
 // C documentation
@@ -107183,7 +107158,6 @@ func _sin_pi(tls *TLS, x float64) (r float64) {
 	case int32(3):
 		return -X__cos(tls, x, float64(0))
 	}
-	return r
 }
 
 func X__lgamma_r(tls *TLS, x float64, signgamp uintptr) (r1 float64) {
@@ -107434,7 +107408,6 @@ func _sin_pi1(tls *TLS, x float32) (r float32) {
 	case int32(3):
 		return -X__cosdf(tls, y)
 	}
-	return r
 }
 
 func X__lgammaf_r(tls *TLS, x float32, signgamp uintptr) (r1 float32) {
@@ -110620,7 +110593,6 @@ func Xsin(tls *TLS, x3 float64) (r float64) {
 	default:
 		return -X__cos(tls, (*(*[2]float64)(__ccgo_ptr(bp)))[0], (*(*[2]float64)(__ccgo_ptr(bp)))[int32(1)])
 	}
-	return r
 }
 
 func Xsincos(tls *TLS, x3 float64, sin uintptr, cos uintptr) {
@@ -110964,7 +110936,6 @@ func Xsinf(tls *TLS, x3 float32) (r float32) {
 	default:
 		return -X__cosdf(tls, *(*float64)(__ccgo_ptr(bp)))
 	}
-	return r
 }
 
 // C documentation
@@ -111682,7 +111653,6 @@ func _sinpi(tls *TLS, x float64) (r float64) {
 	case int32(3):
 		return -X__cos(tls, x, Float64FromInt32(0))
 	}
-	return r
 }
 
 // C documentation
@@ -113010,7 +112980,6 @@ func Xgetsubopt(tls *TLS, opt uintptr, keys uintptr, val uintptr) (r int32) {
 			}
 		}
 		return i
-		goto _3
 	_3:
 		;
 		i = i + 1
@@ -113369,7 +113338,6 @@ func Xioctl(tls *TLS, fd int32, req int32, va uintptr) (r1 int32) {
 			}
 			_convert_ioctl_struct(tls, uintptr(unsafe.Pointer(&_compat_map))+uintptr(i)*20, bp, arg, int32(R))
 			break
-			goto _1
 		_1:
 			;
 			i = i + 1
@@ -113912,7 +113880,6 @@ func Xopenpty(tls *TLS, pm uintptr, ps uintptr, name uintptr, tio uintptr, ws ui
 	*(*int32)(__ccgo_ptr(ps)) = s
 	_pthread_setcancelstate(tls, *(*int32)(__ccgo_ptr(bp + 4)), uintptr(0))
 	return 0
-	goto fail
 fail:
 	;
 	Xclose(tls, m)
@@ -114172,12 +114139,10 @@ _8:
 	/* Skip the stack advancement in case we have a new
 	 * absolute base path. */
 	goto restart
-	goto _2
 _2:
 	;
 	p = p + _slash_len(tls, bp+uintptr(p))
 	goto _3
-	goto _1
 _1:
 	;
 	(*(*[4096]uint8)(__ccgo_ptr(bp + 4097)))[q] = uint8(0)
@@ -114222,7 +114187,6 @@ _1:
 	} else {
 		return Xstrdup(tls, bp+4097)
 	}
-	goto toolong
 toolong:
 	;
 	*(*int32)(__ccgo_ptr(X__errno_location(tls))) = int32(ENAMETOOLONG)
@@ -115147,7 +115111,6 @@ func Xc16rtomb(tls *TLS, s uintptr, c16 Tchar16_t, ps uintptr) (r Tsize_t) {
 		wc = uint32(c16)
 	}
 	return Xwcrtomb(tls, s, wc, uintptr(0))
-	goto ilseq
 ilseq:
 	;
 	*(*uint32)(__ccgo_ptr(x)) = uint32(0)
@@ -115331,7 +115294,6 @@ func _mbrtowc__ccgo_gp(tls *TLS, wc unsafe.Pointer, src uintptr, n Tsize_t, st u
 	}
 	*(*uint32)(__ccgo_ptr(st)) = c
 	return Uint64FromInt32(-Int32FromInt32(2))
-	goto ilseq
 ilseq:
 	;
 	*(*uint32)(__ccgo_ptr(st)) = uint32(0)
@@ -115548,7 +115510,6 @@ resume0:
 _10:
 	;
 	goto _11
-	goto _9
 _9:
 	;
 	goto _8
@@ -115637,7 +115598,6 @@ resume:
 _14:
 	;
 	goto _15
-	goto _13
 _13:
 	;
 _8:
@@ -115736,7 +115696,6 @@ func _mbtowc__ccgo_gp(tls *TLS, wc unsafe.Pointer, src uintptr, n Tsize_t) (r in
 	s = s + 1
 	*(*Twchar_t)(wc) = c<<int32(6) | Uint32FromInt32(Int32FromUint8(*(*uint8)(__ccgo_ptr(v3)))-int32(0x80))
 	return int32(4)
-	goto ilseq
 ilseq:
 	;
 	*(*int32)(__ccgo_ptr(X__errno_location(tls))) = int32(EILSEQ)
@@ -117129,7 +117088,6 @@ func _getoffs(tls *TLS, offs unsafe.Pointer, base uintptr, s uintptr) (r int32) 
 		goto _1
 	_1:
 	}
-	return r
 }
 
 // C documentation
@@ -117166,7 +117124,6 @@ func _getlens(tls *TLS, lens unsafe.Pointer, s uintptr, l int32) (r int32) {
 		goto _1
 	_1:
 	}
-	return r
 }
 
 // C documentation
@@ -117204,7 +117161,6 @@ func _match(tls *TLS, offset unsafe.Pointer, base uintptr, dn uintptr, end uintp
 		goto _1
 	_1:
 	}
-	return r
 }
 
 func Xdn_comp(tls *TLS, src uintptr, dst uintptr, space int32, dnptrs uintptr, lastdnptr uintptr) (r int32) {
@@ -118891,7 +118847,6 @@ func _netlink_msg_to_ifaddr(tls *TLS, pctx uintptr, h uintptr) (r int32) {
 			}
 			stats_len = Int32FromUint64(uint64((*Trtattr)(unsafe.Pointer(rta)).Frta_len) - Uint64FromInt64(4))
 			break
-			goto _1
 		_1:
 			;
 			rta = rta + uintptr((Int32FromUint16((*Trtattr)(unsafe.Pointer(rta)).Frta_len)+Int32FromInt32(3)) & ^Int32FromInt32(3))
@@ -119875,7 +119830,6 @@ func _netlink_msg_to_nameindex(tls *TLS, pctx uintptr, h uintptr) (r int32) {
 		(*Tifnamemap)(unsafe.Pointer(map1)).Fhash_next = *(*uint32)(__ccgo_ptr(ctx + 24 + uintptr(bucket)*4))
 		*(*uint32)(__ccgo_ptr(ctx + 24 + uintptr(bucket)*4)) = (*Tifnameindexctx)(unsafe.Pointer(ctx)).Fnum
 		return 0
-		goto _1
 	_1:
 		;
 		rta = rta + uintptr((Int32FromUint16((*Trtattr)(unsafe.Pointer(rta)).Frta_len)+Int32FromInt32(3)) & ^Int32FromInt32(3))
@@ -121004,12 +120958,10 @@ func _policyof(tls *TLS, a uintptr) (r uintptr) {
 			goto _1
 		}
 		return uintptr(unsafe.Pointer(&_defpolicy)) + uintptr(i)*20
-		goto _1
 	_1:
 		;
 		i = i + 1
 	}
-	return r
 }
 
 func _labelof(tls *TLS, a uintptr) (r int32) {
@@ -121396,7 +121348,6 @@ func X__lookup_serv(tls *TLS, buf uintptr, name uintptr, proto int32, socktype i
 				goto _5
 			}
 			break
-			goto _5
 		_5:
 			;
 			p = p + 1
@@ -121700,7 +121651,6 @@ func Xns_initparse(tls *TLS, msg uintptr, msglen int32, handle uintptr) (r1 int3
 	(*Tns_msg)(unsafe.Pointer(handle)).F_rrnum = -int32(1)
 	(*Tns_msg)(unsafe.Pointer(handle)).F_msg_ptr = UintptrFromInt32(0)
 	return 0
-	goto bad
 bad:
 	;
 	*(*int32)(__ccgo_ptr(X__errno_location(tls))) = int32(EMSGSIZE)
@@ -121744,7 +121694,6 @@ func Xns_skiprr(tls *TLS, ptr uintptr, eom uintptr, section Tns_sect, count int3
 		}
 	}
 	return int32(int64(p) - int64(ptr))
-	goto bad
 bad:
 	;
 	*(*int32)(__ccgo_ptr(X__errno_location(tls))) = int32(EMSGSIZE)
@@ -121830,12 +121779,10 @@ func Xns_parserr(tls *TLS, handle uintptr, section Tns_sect, rrnum int32, rr uin
 		}
 	}
 	return 0
-	goto bad
 bad:
 	;
 	*(*int32)(__ccgo_ptr(X__errno_location(tls))) = int32(ENODEV)
 	return -int32(1)
-	goto size
 size:
 	;
 	*(*int32)(__ccgo_ptr(X__errno_location(tls))) = int32(EMSGSIZE)
@@ -123225,7 +123172,6 @@ error:
 		v2 = -int32(1)
 	}
 	return v2
-	return r1
 }
 
 func Xsendmsg(tls *TLS, fd int32, msg uintptr, flags int32) (r1 Tssize_t) {
@@ -124187,7 +124133,6 @@ func X__getgrent_a(tls *TLS, f uintptr, gr uintptr, line uintptr, size uintptr, 
 		*(*uint8)(__ccgo_ptr(v4)) = uint8(0)
 		mems = s
 		break
-		goto _1
 	_1:
 	}
 	*(*Tsize_t)(__ccgo_ptr(nmem)) = BoolUint64(!!(*(*uint8)(__ccgo_ptr(s)) != 0))
@@ -124780,7 +124725,6 @@ func X__getpwent_a(tls *TLS, f uintptr, pw uintptr, line uintptr, size uintptr, 
 		*(*uint8)(__ccgo_ptr(v4)) = uint8(0)
 		(*Tpasswd)(unsafe.Pointer(pw)).Fpw_shell = s
 		break
-		goto _1
 	_1:
 	}
 	_pthread_setcancelstate(tls, *(*int32)(__ccgo_ptr(bp)), uintptr(0))
@@ -124969,7 +124913,6 @@ retry:
 		goto error
 	}
 	return f
-	goto error
 error:
 	;
 	Xfclose(tls, f)
@@ -125522,7 +125465,6 @@ func Xexecl(tls *TLS, path uintptr, argv0 uintptr, va uintptr) (r int32) {
 	*(*uintptr)(unsafe.Add(unsafe.Pointer(argv), i*8)) = UintptrFromInt32(0)
 	_ = ap
 	return Xexecv(tls, path, argv)
-	return r
 }
 
 func Xexecle(tls *TLS, path uintptr, argv0 uintptr, va uintptr) (r int32) {
@@ -125566,7 +125508,6 @@ func Xexecle(tls *TLS, path uintptr, argv0 uintptr, va uintptr) (r int32) {
 	envp = VaUintptr(&ap)
 	_ = ap
 	return Xexecve(tls, path, argv, envp)
-	return r
 }
 
 func Xexeclp(tls *TLS, file uintptr, argv0 uintptr, va uintptr) (r int32) {
@@ -125610,7 +125551,6 @@ func Xexeclp(tls *TLS, file uintptr, argv0 uintptr, va uintptr) (r int32) {
 	*(*uintptr)(unsafe.Add(unsafe.Pointer(argv), i*8)) = UintptrFromInt32(0)
 	_ = ap
 	return Xexecvp(tls, file, argv)
-	return r
 }
 
 func Xexecv(tls *TLS, path uintptr, argv uintptr) (r int32) {
@@ -126387,7 +126327,6 @@ func _fnmatch_internal(tls *TLS, pat uintptr, m Tsize_t, str uintptr, n Tsize_t,
 			goto _1
 		}
 		break
-		goto _1
 	_1:
 	}
 	/* Compute real pat length if it was initially unknown/-1 */
@@ -126951,7 +126890,6 @@ func _expand_tilde(tls *TLS, pat unsafe.Pointer, buf uintptr, pos unsafe.Pointer
 		case 0:
 			goto _7
 		}
-		goto _8
 	_5:
 		;
 		return int32(GLOB_NOSPACE)
@@ -126964,8 +126902,6 @@ func _expand_tilde(tls *TLS, pat unsafe.Pointer, buf uintptr, pos unsafe.Pointer
 		;
 		return int32(GLOB_NOMATCH)
 	_9:
-		;
-	_8:
 		;
 		home = (*(*Tpasswd)(__ccgo_ptr(bp))).Fpw_dir
 	}
@@ -127925,7 +127861,6 @@ func _parse_bracket_terms(tls *TLS, ctx unsafe.Pointer, s uintptr, ls unsafe.Poi
 		goto _1
 	_1:
 	}
-	return r
 }
 
 func _parse_bracket(tls *TLS, ctx unsafe.Pointer, s uintptr) (r Treg_errcode_t) {
@@ -128175,7 +128110,6 @@ func _parse_atom(tls *TLS, ctx unsafe.Pointer, s uintptr) (r Treg_errcode_t) {
 	default:
 		goto _12
 	}
-	goto _13
 _1:
 	;
 	return _parse_bracket(tls, ctx, s+uintptr(1))
@@ -128543,7 +128477,6 @@ func _tre_parse(tls *TLS, ctx unsafe.Pointer) (r Treg_errcode_t) {
 		goto _3
 	_3:
 	}
-	return r
 }
 
 /***********************************************************************
@@ -128751,7 +128684,6 @@ func _tre_add_tags(tls *TLS, mem Ttre_mem_t, stack uintptr, tree uintptr, tnfa u
 		default:
 			goto _9
 		}
-		goto _10
 	_2:
 		;
 		id = _tre_stack_pop_int(tls, stack)
@@ -130689,7 +130621,6 @@ func Xregcomp(tls *TLS, preg uintptr, regex uintptr, cflags int32) (r int32) {
 	Xfree(tls, offs)
 	(*Tregex_t)(unsafe.Pointer(preg)).F__opaque = tnfa
 	return REG_OK
-	goto error_exit
 error_exit:
 	;
 	/* Free everything that was allocated and return the error code. */
@@ -134363,7 +134294,6 @@ func X__stdio_write(tls *TLS, f uintptr, buf uintptr, len1 Tsize_t) (r Tsize_t) 
 		goto _1
 	_1:
 	}
-	return r
 }
 
 func X__stdout_write(tls *TLS, f uintptr, buf uintptr, len1 Tsize_t) (r Tsize_t) {
@@ -135573,7 +135503,6 @@ func _cookieread(tls *TLS, f uintptr, buf uintptr, len1 Tsize_t) (r Tsize_t) {
 	*(*uintptr)(unsafe.Pointer(v3)) = *(*uintptr)(unsafe.Pointer(v3)) + 1
 	*(*uint8)(__ccgo_ptr(buf + uintptr(v1))) = *(*uint8)(__ccgo_ptr(v2))
 	return readlen
-	goto bail
 bail:
 	;
 	if ret == 0 {
@@ -136063,7 +135992,6 @@ func Xfreopen(tls *TLS, filename uintptr, mode uintptr, f uintptr) (r uintptr) {
 		___unlockfile(tls, f)
 	}
 	return f
-	goto fail2
 fail2:
 	;
 	Xfclose(tls, f2)
@@ -139285,7 +139213,6 @@ func _printf_core(tls *TLS, f uintptr, fmt uintptr, ap unsafe.Pointer, nl_arg un
 		}
 		p = int32(v34)
 		goto _30
-		goto narrow_c
 	narrow_c:
 		;
 	_17:
@@ -139470,12 +139397,10 @@ func _printf_core(tls *TLS, f uintptr, fmt uintptr, ap unsafe.Pointer, nl_arg un
 		goto inval
 	}
 	return int32(1)
-	goto inval
 inval:
 	;
 	*(*int32)(__ccgo_ptr(X__errno_location(tls))) = int32(EINVAL)
 	return -int32(1)
-	goto overflow
 overflow:
 	;
 	*(*int32)(__ccgo_ptr(X__errno_location(tls))) = int32(EOVERFLOW)
@@ -140822,12 +140747,10 @@ func _wprintf_core(tls *TLS, f uintptr, fmt uintptr, ap unsafe.Pointer, nl_arg u
 		return -int32(1)
 	}
 	return int32(1)
-	goto inval
 inval:
 	;
 	*(*int32)(__ccgo_ptr(X__errno_location(tls))) = int32(EINVAL)
 	return -int32(1)
-	goto overflow
 overflow:
 	;
 	*(*int32)(__ccgo_ptr(X__errno_location(tls))) = int32(EOVERFLOW)
@@ -143426,21 +143349,6 @@ func ___musl_memcpy(tls *TLS, dest uintptr, src uintptr, n Tsize_t) (r uintptr) 
 		*(*uint8)(__ccgo_ptr(d)) = *(*uint8)(__ccgo_ptr(s))
 	}
 	return dest
-	for {
-		if !(n != 0) {
-			break
-		}
-		v2 = d
-		d = d + 1
-		v3 = s
-		s = s + 1
-		*(*uint8)(__ccgo_ptr(v2)) = *(*uint8)(__ccgo_ptr(v3))
-		goto _84
-	_84:
-		;
-		n = n - 1
-	}
-	return dest
 }
 
 func _twobyte_memmem(tls *TLS, h uintptr, k Tsize_t, n uintptr) (r uintptr) {
@@ -143698,7 +143606,6 @@ func _twoway_memmem(tls *TLS, h uintptr, z uintptr, n uintptr, l Tsize_t) (r uin
 		goto _9
 	_9:
 	}
-	return r
 }
 
 func Xmemmem(tls *TLS, h0 uintptr, k Tsize_t, n0 uintptr, l Tsize_t) (r uintptr) {
@@ -144516,7 +144423,6 @@ func Xstrlcpy(tls *TLS, d uintptr, s uintptr, n Tsize_t) (r Tsize_t) {
 finish:
 	;
 	return Uint64FromInt64(int64(d)-int64(d0)) + _strlen(tls, s)
-	return r
 }
 
 const ALIGN6 = 8
@@ -145056,7 +144962,6 @@ func _twoway_strstr(tls *TLS, h uintptr, n uintptr) (r uintptr) {
 		goto _9
 	_9:
 	}
-	return r
 }
 
 func Xstrstr(tls *TLS, h uintptr, n uintptr) (r uintptr) {
@@ -145777,7 +145682,6 @@ func _twoway_wcsstr(tls *TLS, h uintptr, n uintptr) (r uintptr) {
 		goto _9
 	_9:
 	}
-	return r
 }
 
 func Xwcsstr(tls *TLS, h uintptr, n uintptr) (r uintptr) {
@@ -146615,7 +146519,6 @@ func Xsem_open(tls *TLS, name uintptr, flags int32, va uintptr) (r uintptr) {
 	___unlock(tls, uintptr(unsafe.Pointer(&_lock4)))
 	_pthread_setcancelstate(tls, *(*int32)(__ccgo_ptr(bp)), uintptr(0))
 	return map1
-	goto fail
 fail:
 	;
 	_pthread_setcancelstate(tls, *(*int32)(__ccgo_ptr(bp)), uintptr(0))
@@ -147461,7 +147364,6 @@ func _days_in_month1(tls *TLS, m int32, is_leap int32) (r int32) {
 	} else {
 		return int32(30) + int32(0xad5)>>(m-int32(1))&int32(1)
 	}
-	return r
 }
 
 /* Convert a POSIX DST rule plus year to seconds since epoch. */
@@ -147557,7 +147459,6 @@ func X__secs_to_zone(tls *TLS, t int64, local int32, isdst uintptr, offset uintp
 		}
 		goto dst
 	}
-	goto std
 std:
 	;
 	*(*int32)(__ccgo_ptr(isdst)) = 0
@@ -147568,7 +147469,6 @@ std:
 	*(*uintptr)(__ccgo_ptr(zonename)) = Xtzname[0]
 	___unlock(tls, uintptr(unsafe.Pointer(&_lock5)))
 	return
-	goto dst
 dst:
 	;
 	*(*int32)(__ccgo_ptr(isdst)) = int32(1)
@@ -148075,7 +147975,6 @@ func Xmktime(tls *TLS, tm uintptr) (r Ttime_t) {
 	}
 	*(*Ttm)(__ccgo_ptr(tm)) = *(*Ttm)(__ccgo_ptr(bp))
 	return t
-	goto error
 error:
 	;
 	*(*int32)(__ccgo_ptr(X__errno_location(tls))) = int32(EOVERFLOW)
@@ -148351,7 +148250,6 @@ func ___strftime_fmt_1__ccgo_gp(tls *TLS, s uintptr, l unsafe.Pointer, f int32, 
 	default:
 		return uintptr(0)
 	}
-	goto number
 number:
 	;
 	if pad != 0 {
@@ -148371,7 +148269,6 @@ number:
 		break
 	}
 	return s
-	goto nl_strcat
 nl_strcat:
 	;
 	fmt = X__nl_langinfo_l(tls, item, loc)
@@ -148380,7 +148277,6 @@ string:
 	;
 	*(*Tsize_t)(l) = _strlen(tls, fmt)
 	return fmt
-	goto nl_strftime
 nl_strftime:
 	;
 	fmt = X__nl_langinfo_l(tls, item, loc)
@@ -148693,7 +148589,6 @@ func Xstrptime(tls *TLS, s uintptr, f uintptr, tm uintptr) (r uintptr) {
 			default:
 				goto _41
 			}
-			goto _42
 		_12:
 			;
 		_11:
@@ -148796,7 +148691,6 @@ func Xstrptime(tls *TLS, s uintptr, f uintptr, tm uintptr) (r uintptr) {
 			;
 			s = s + 1
 			goto _45
-			goto _43
 		_43:
 			;
 			goto _42
@@ -148908,7 +148802,6 @@ func Xstrptime(tls *TLS, s uintptr, f uintptr, tm uintptr) (r uintptr) {
 			;
 			r = uintptr(0)
 			goto _1
-			goto numeric_range
 		numeric_range:
 			;
 			if !(BoolInt32(uint32(*(*uint8)(__ccgo_ptr(s)))-Uint32FromUint8('0') < Uint32FromInt32(10)) != 0) {
@@ -148938,7 +148831,6 @@ func Xstrptime(tls *TLS, s uintptr, f uintptr, tm uintptr) (r uintptr) {
 			case Int64FromUint64(uint64(UintptrFromInt32(0) + 28)):
 			}
 			goto update
-			goto numeric_digits
 		numeric_digits:
 			;
 			neg = 0
@@ -148974,7 +148866,6 @@ func Xstrptime(tls *TLS, s uintptr, f uintptr, tm uintptr) (r uintptr) {
 			}
 			*(*int32)(__ccgo_ptr(dest)) -= adj
 			goto update
-			goto symbolic_range
 		symbolic_range:
 			;
 			i = int32(2)*range1 - int32(1)
@@ -148990,7 +148881,6 @@ func Xstrptime(tls *TLS, s uintptr, f uintptr, tm uintptr) (r uintptr) {
 				s = s + uintptr(len1)
 				*(*int32)(__ccgo_ptr(dest)) = i % range1
 				break
-				goto _56
 			_56:
 				;
 				i = i - 1
@@ -148999,7 +148889,6 @@ func Xstrptime(tls *TLS, s uintptr, f uintptr, tm uintptr) (r uintptr) {
 				r = uintptr(0)
 				goto _1
 			}
-			goto update
 			goto update
 		update:
 			;
@@ -149855,7 +149744,6 @@ func Xnice(tls *TLS, inc int32) (r int32) {
 	} else {
 		return prio
 	}
-	return r
 }
 
 func Xpause(tls *TLS) (r int32) {

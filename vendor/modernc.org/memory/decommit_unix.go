@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-//go:build unix
+//go:build unix && !darwin
 
 package memory // import "modernc.org/memory"
 
@@ -23,6 +23,10 @@ const canDecommit = true
 // resident set does not actually drop until the machine is under pressure
 // - measured, a 2 GiB pool still read as 2 GiB of RSS. That is the same
 // reason the Go runtime defaults to MADV_DONTNEED.
+//
+// All of that is linux. Darwin has its own file, decommit_darwin.go, because
+// there MADV_DONTNEED releases nothing. What it does on the other unixes has
+// not been measured; on the BSDs the Go runtime uses MADV_FREE.
 const madviseAdvice = unix.MADV_DONTNEED
 
 // decommit asks the kernel to reclaim the physical pages backing the empty

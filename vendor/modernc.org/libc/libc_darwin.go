@@ -1614,22 +1614,6 @@ func Xgai_strerror(t *TLS, errcode int32) uintptr {
 	// return uintptr(unsafe.Pointer(&gai_strerrorBuf))
 }
 
-// int tcgetattr(int fd, struct termios *termios_p);
-func Xtcgetattr(t *TLS, fd int32, termios_p uintptr) int32 {
-	if __ccgo_strace {
-		trc("t=%v fd=%v termios_p=%v, (%v:)", t, fd, termios_p, origin(2))
-	}
-	panic(todo(""))
-}
-
-// int tcsetattr(int fd, int optional_actions, const struct termios *termios_p);
-func Xtcsetattr(t *TLS, fd, optional_actions int32, termios_p uintptr) int32 {
-	if __ccgo_strace {
-		trc("t=%v optional_actions=%v termios_p=%v, (%v:)", t, optional_actions, termios_p, origin(2))
-	}
-	panic(todo(""))
-}
-
 // speed_t cfgetospeed(const struct termios *termios_p);
 func Xcfgetospeed(t *TLS, termios_p uintptr) termios.Speed_t {
 	if __ccgo_strace {
@@ -2192,28 +2176,6 @@ func Xcopyfile(t *TLS, _ ...interface{}) int32 {
 	panic(todo(""))
 }
 
-// int truncate(const char *path, off_t length);
-func Xtruncate(t *TLS, path uintptr, length types.Off_t) int32 {
-	if __ccgo_strace {
-		trc("t=%v path=%v length=%v, (%v:)", t, path, length, origin(2))
-	}
-	if err := unix.Truncate(GoString(path), int64(length)); err != nil {
-		t.setErrno(err)
-		return -1
-	}
-
-	return 0
-}
-
-type darwinDir struct {
-	buf [4096]byte
-	fd  int
-	h   int
-	l   int
-
-	eof bool
-}
-
 // DIR *opendir(const char *name);
 func Xopendir(t *TLS, name uintptr) uintptr {
 	if __ccgo_strace {
@@ -2241,6 +2203,7 @@ func Xopendir(t *TLS, name uintptr) uintptr {
 	(*darwinDir)(unsafe.Pointer(p)).h = 0
 	(*darwinDir)(unsafe.Pointer(p)).l = 0
 	(*darwinDir)(unsafe.Pointer(p)).eof = false
+	(*darwinDir)(unsafe.Pointer(p)).pos = 0
 	// trc("==== opendir: %#x", p)
 	return p
 }
@@ -2276,6 +2239,7 @@ func Xreaddir(t *TLS, dir uintptr) uintptr {
 	de := dir + unsafe.Offsetof(darwinDir{}.buf) + uintptr((*darwinDir)(unsafe.Pointer(dir)).l)
 	// trc("dir %#x de %#x", dir, de)
 	(*darwinDir)(unsafe.Pointer(dir)).l += int((*unix.Dirent)(unsafe.Pointer(de)).Reclen)
+	(*darwinDir)(unsafe.Pointer(dir)).pos++
 	// trc("final l %v, h %v", (*darwinDir)(unsafe.Pointer(dir)).l, (*darwinDir)(unsafe.Pointer(dir)).h)
 	return de
 }
@@ -3166,18 +3130,6 @@ func Xfaccessat(t *TLS, dirfd int32, pathname uintptr, mode int32, flags int32) 
 	}
 
 	return 0
-}
-
-// timespecs converts the two struct timespec at p, a null p means now.
-func timespecs(p uintptr) []unix.Timespec {
-	if p == 0 {
-		return nil
-	}
-
-	return []unix.Timespec{
-		*(*unix.Timespec)(unsafe.Pointer(p)),
-		*(*unix.Timespec)(unsafe.Pointer(p + unsafe.Sizeof(unix.Timespec{}))),
-	}
 }
 
 // int utimensat(int dirfd, const char *pathname, const struct timespec times[2], int flags);

@@ -366,6 +366,22 @@ func X__builtin_isnanl(t *TLS, x float64) int32 {
 	return Bool32(math.IsNaN(x))
 }
 
+// cc/v4 declares no __builtin_signbit*, so a call passes its argument promoted
+// to double: X__builtin_signbitf takes a float64 too. The promotion keeps the
+// sign.
+
+func X__builtin_signbit(t *TLS, x float64) int32 {
+	return int32(math.Float64bits(x) >> 63)
+}
+
+func X__builtin_signbitf(t *TLS, x float64) int32 {
+	return int32(math.Float64bits(x) >> 63)
+}
+
+func X__builtin_signbitl(t *TLS, x float64) int32 {
+	return int32(math.Float64bits(x) >> 63)
+}
+
 func X__builtin_llabs(tls *TLS, a int64) int64 {
 	return Xllabs(tls, a)
 }

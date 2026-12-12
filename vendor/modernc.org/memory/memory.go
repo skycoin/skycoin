@@ -211,11 +211,12 @@ type Allocator struct {
 	freedSize int                  // total bytes in freed
 	cold      map[int]int          // the bottom cold[size] regions of freed[size] are decommitted
 	live      int                  // bytes mapped and not in freed
-	hiLive    int                  // high-water mark of live
+	hiLive    int                  // high-water mark of live since the last Trim
 }
 
 // maxFreedSize returns the bound on the total bytes retained in
-// a.freed: a fixed floor plus the high-water mark of the live mapping.
+// a.freed: a fixed floor plus the high-water mark of the live mapping
+// since the last Trim.
 // The high-water mark rather than the current live size matters for
 // large transient buffers: when one is freed, live has already shrunk
 // by the buffer, and it is exactly the region most worth retaining.
@@ -698,6 +699,10 @@ func (a *Allocator) Realloc(b []byte, size int) (r []byte, err error) {
 // regions. Pages still having live allocations are not affected and a
 // stays ready for use.
 //
+// Trim also lowers the high-water mark that bounds the pool to what is mapped
+// now, so a past peak no longer lets the pool grow beyond what the workload
+// after Trim needs. A later peak raises it again as it maps.
+//
 // Trim is never necessary for correctness. It trades a smaller resident set
 // now for the cost of mapping those pages again later.
 func (a *Allocator) Trim() (err error) {
@@ -728,6 +733,7 @@ func (a *Allocator) Trim() (err error) {
 	a.freed = nil
 	a.freedSize = 0
 	a.cold = nil
+	a.hiLive = a.live
 	return err
 }
 

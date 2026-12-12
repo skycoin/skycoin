@@ -43,6 +43,14 @@
 // someone else, modernc.org/sqlite for instance, take the libc version from that
 // package's go.mod and do not bump it on your own just because a newer libc is
 // tagged.
+//
+// # Deprecated targets
+//
+// windows/386 is deprecated. It stays supported, and tested on its builder,
+// until 2027-01-12, when Microsoft's support for Windows 10 Enterprise LTSC 2021
+// ends. Its support ends after that date. Windows 11 has no 32-bit x86 edition,
+// and new modernc.org projects do not support windows/386. The other 32-bit
+// targets are not affected.
 package libc // import "modernc.org/libc"
 
 import (

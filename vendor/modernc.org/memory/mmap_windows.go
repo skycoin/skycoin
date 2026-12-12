@@ -32,7 +32,6 @@ const mmapGranularity = pageSize
 
 var (
 	modkernel32      = syscall.NewLazySystemDLL("kernel32.dll")
-	osPageMask       = osPageSize - 1
 	osPageSize       = os.Getpagesize()
 	procVirtualAlloc = modkernel32.NewProc("VirtualAlloc")
 	procVirtualFree  = modkernel32.NewProc("VirtualFree")

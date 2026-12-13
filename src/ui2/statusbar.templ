@@ -18,7 +18,7 @@ templ StatusBar(b Bar) {
 				<span class="sb warn"><span class="mi">warning</span>{ T(ctx, "bar.no-peers") }</span>
 			}
 			if b.Pending > 0 {
-				<a class="sb" href="pending?all=1"><span class="mi">hourglass_empty</span>{ T(ctx, "bar.pending", "count", utoa(b.Pending)) }</a>
+				<a class="sb" href="pending"><span class="mi">hourglass_empty</span>{ T(ctx, "bar.pending", "count", utoa(b.Pending)) }</a>
 			}
 		</div>
 	}

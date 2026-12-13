@@ -50,6 +50,7 @@ func (f *fakeNode) Health() (*api.HealthResponse, error) {
 	h := &api.HealthResponse{CoinName: "skycoin", OpenConnections: 2, IncomingConnections: 1, OutgoingConnections: 1, WalletAPIEnabled: !f.browser}
 	h.Version.Version = "0.28.7"
 	h.BlockchainMetadata.Head.BkSeq = 123456
+	h.BlockchainMetadata.Unconfirmed = 2
 	h.Uptime = wh.FromDuration(3600e9)
 	h.UserVerifyTxn.BurnFactor = 2
 	h.Fiber.PriceTickerID = f.priceID
@@ -521,6 +522,11 @@ func TestStatusBar(t *testing.T) {
 	require.Contains(t, body, "synchronizing, 25.0% (50 of 200 blocks)")
 	require.Contains(t, body, "CSRF is not working", "the fake node reports CSRF off")
 	require.NotContains(t, body, "no peer connections")
+	require.Contains(t, body, "1 pending transaction(s)", "only p-mine touches a wallet address")
+	require.Contains(t, body, `href="pending"`)
+
+	n.browser = true
+	require.NotContains(t, get(t, Handler(n, Options{}), "/statusbar").Body.String(), "pending transaction(s)")
 }
 
 func (f *fakeNode) NewWalletAccount(id, password, name string) (*api.WalletResponse, error) {

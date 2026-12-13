@@ -29,9 +29,15 @@ func LoadBar(n Node) Bar {
 	}
 	b := Bar{
 		NoPeers: h.OpenConnections == 0,
-		Pending: h.BlockchainMetadata.Unconfirmed,
 		// CSRF guards only the wallet API, so a node without it has nothing to warn about.
 		NoCSRF: !h.CSRFEnabled && h.WalletAPIEnabled,
+	}
+	// Only the user's own pending transactions are worth a warning. A browser
+	// wallet's addresses never reach this request, so it shows none here.
+	if h.BlockchainMetadata.Unconfirmed > 0 && h.WalletAPIEnabled {
+		if ws, err := nodeWallets(n); err == nil {
+			b.Pending = uint64(len(LoadPending(n, ws, false).Rows))
+		}
 	}
 	if p, err := n.BlockchainProgress(); err == nil && p.Highest > p.Current {
 		b.Syncing, b.Current, b.Highest = true, p.Current, p.Highest

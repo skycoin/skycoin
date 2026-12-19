@@ -108,11 +108,12 @@ type NodeConfig struct {
 	// name. cmd/newcoin sets it; a fiber.toml can set it with coin_name.
 	CoinName string `mapstructure:"coin_name"`
 
-	// These fields are set by cmd/newcoin and are not configured in the fiber.toml file
-	// Ascii Font rendering of CoinName
-	// CoinAscii is the ASCII art representation of the coin
-	CoinAscii     string //nolint:revive
-	DataDirectory string
+	// DataDirectory holds the node's data. Empty means $HOME/.<coin_name>.
+	// An explicit --data-dir flag overrides it.
+	DataDirectory string `mapstructure:"data_directory"`
+
+	// CoinAscii is set by cmd/newcoin and is not configured in fiber.toml.
+	CoinAscii string //nolint:revive
 }
 
 // ParamsConfig are the parameters used to generate params/params.go.

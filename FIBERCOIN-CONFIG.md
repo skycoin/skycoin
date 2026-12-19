@@ -22,7 +22,8 @@ FIBER_TOML=mycoin.toml skycoin daemon
 The daemon will:
 - Load all parameters from `mycoin.toml`
 - Use the custom genesis settings, ticker, display name, etc.
-- Keep its data in `$HOME/.<coin_name>`, or in `--data-dir`. fiber.toml has no data directory key
+- Keep its data in `data_directory` from the toml, or in `$HOME/.<coin_name>` when that key
+  is unset. An explicit `--data-dir` beats both
 
 ### 3. Override Individual Parameters
 

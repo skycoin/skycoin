@@ -35,10 +35,10 @@ func TestDataDirectoryPrecedence(t *testing.T) {
 
 	require.Equal(t, "/srv/testcoin-data", dataDirectoryAfterFlags(t, withKey, nil))
 	require.Equal(t, "/tmp/flag-dir", dataDirectoryAfterFlags(t, withKey, []string{"--data-dir=/tmp/flag-dir"}))
-	require.Equal(t, filepath.Join(file.UserHome(), ".testcoin"), dataDirectoryAfterFlags(t, withoutKey, nil))
+	require.Equal(t, file.UserHome()+"/.testcoin", dataDirectoryAfterFlags(t, withoutKey, nil))
 }
 
 func TestDataDirectoryExpandsHome(t *testing.T) {
 	path := dataDirectoryTestToml(t, "data_directory = \"$HOME/.testcoin-alt\"\n")
-	require.Equal(t, filepath.Join(file.UserHome(), ".testcoin-alt"), dataDirectoryAfterFlags(t, path, nil))
+	require.Equal(t, file.UserHome()+"/.testcoin-alt", dataDirectoryAfterFlags(t, path, nil))
 }

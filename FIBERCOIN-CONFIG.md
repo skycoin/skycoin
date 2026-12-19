@@ -2,35 +2,34 @@
 
 ## Overview
 
-You can now run custom fibercoin nodes without compiling coin-specific binaries by using the `--fiber-config` flag with a custom `fiber.toml` configuration file.
+You can now run custom fibercoin nodes without compiling coin-specific binaries by pointing the `FIBER_TOML` environment variable at a custom `fiber.toml` configuration file. See [cmd/newcoin/README.md](cmd/newcoin/README.md) for making a new coin from scratch.
 
 ## Usage
 
 ### 1. Create a Custom Fiber Configuration
 
 ```bash
-cp fiber.toml mycoin.toml
+skycoin newcoin config > mycoin.toml
 # Edit mycoin.toml to customize your fibercoin parameters
 ```
 
 ### 2. Run the Node with Custom Config
 
 ```bash
-skycoin daemon --fiber-config mycoin.toml
+FIBER_TOML=mycoin.toml skycoin daemon
 ```
 
 The daemon will:
 - Load all parameters from `mycoin.toml`
 - Use the custom genesis settings, ticker, display name, etc.
-- Set the data directory from the config file
+- Keep its data in `$HOME/.<coin_name>`, or in `--data-dir`. fiber.toml has no data directory key
 
 ### 3. Override Individual Parameters
 
 CLI flags take precedence over config file values:
 
 ```bash
-skycoin daemon \
-  --fiber-config mycoin.toml \
+FIBER_TOML=mycoin.toml skycoin daemon \
   --port 7000 \
   --ticker MYC \
   --display-name "My Custom Coin"
@@ -39,7 +38,7 @@ skycoin daemon \
 ## Configuration Precedence
 
 1. **CLI flags** (highest priority)
-2. **fiber.toml values** (from --fiber-config)
+2. **fiber.toml values** (from FIBER_TOML)
 3. **Hardcoded defaults** (lowest priority)
 
 ## Available Flags
@@ -132,7 +131,6 @@ genesis_timestamp = 1426562704
 genesis_coin_volume = 100000000000000
 port = 7000
 web_interface_port = 7420
-data_directory = "$HOME/.testcoin"
 display_name = "TestCoin"
 ticker = "TST"
 coin_hours_display_name = "Test Hours"
@@ -149,7 +147,7 @@ distribution_addresses = [
 
 Run it:
 ```bash
-skycoin daemon --fiber-config testcoin.toml
+FIBER_TOML=testcoin.toml skycoin daemon
 ```
 
 ## Benefits
@@ -161,13 +159,15 @@ skycoin daemon --fiber-config testcoin.toml
 
 ## Implementation Details
 
-The fiber config is loaded during the command's `PreRun` phase, after flag parsing but before the daemon starts. This ensures:
+The fiber config is loaded from `FIBER_TOML` when the command starts, before
+its flags are registered, so its values become the flag defaults. This
+ensures:
 
 1. Config file values override hardcoded defaults
 2. CLI flags override config file values
-3. All parameters are properly validated before starting
+3. `GENESIS` overrides the genesis address and keys of the config file
 
 See the full implementation in:
 - `src/skycoin/config.go` - Config loading logic
-- `cmd/skycoin/commands/root.go` - PreRun hook
-- `template/coin.template` - Template for generated coins
+- `cmd/skycoin/commands/root.go` - reads FIBER_TOML and GENESIS
+- `templates/coin.template` - Template for generated coins

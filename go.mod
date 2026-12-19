@@ -17,7 +17,7 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/gopherjs/gopherjs v1.21.1
 	github.com/ivanpirog/coloredcobra v1.0.2-0.20261108023330-9f19e1d2ab67
-	github.com/klauspost/compress v1.20.5
+	github.com/klauspost/compress v1.21.0
 	github.com/mgutz/ansi v0.0.0-20200706080929-d51e80ef957d
 	github.com/pelletier/go-toml/v2 v2.4.3
 	github.com/rs/cors v1.11.1
@@ -29,7 +29,7 @@ require (
 	github.com/spf13/viper v1.21.0
 	github.com/stretchr/testify v1.12.1
 	github.com/toqueteos/webbrowser v1.2.1
-	golang.org/x/crypto v0.61.0
+	golang.org/x/crypto v0.62.0
 	golang.org/x/term v0.49.0
 	golang.org/x/time v0.16.0
 	modernc.org/sqlite v1.64.0

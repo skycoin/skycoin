@@ -174,7 +174,9 @@ var createCoinCmd = &cobra.Command{
 
 		config.Node.CoinName = coinName
 		config.Node.CoinAscii = calvin.AsciiFont(coinName)
-		config.Node.DataDirectory = "$HOME/." + coinName
+		if config.Node.DataDirectory == "" {
+			config.Node.DataDirectory = "$HOME/." + coinName
+		}
 		err = t.ExecuteTemplate(commandFile, coinTemplateFile, config.Node)
 		if err != nil {
 			log.Error("failed to parse coin template variables")

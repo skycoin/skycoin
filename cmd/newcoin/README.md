@@ -112,8 +112,9 @@ signature, its peers, its peer list URL and its 100 distribution addresses.
 and `blockchain_pubkey_str` with the keys of genesis.json and writes a new
 `genesis_signature_str`. Step 3 replaces `distribution_addresses`.
 
-fiber.toml has no data directory key. Use `--data-dir` to put the data
-somewhere other than `$HOME/.<coin_name>`.
+The data goes to `$HOME/.<coin_name>` unless the toml sets
+`data_directory = "/some/path"` (`$HOME` is expanded). An explicit
+`--data-dir` flag beats both.
 
 ### 3. Generate Distribution Addresses
 ```bash

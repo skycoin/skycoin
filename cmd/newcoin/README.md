@@ -16,7 +16,7 @@ Throughout this documentation, `skycoin` refers to any of the following intercha
 # From within cloned source directory
 go run .
 
-# From outside source (after PR #2740 merge)
+# From outside source
 go run github.com/skycoin/skycoin@develop
 
 # With release binary (>v0.28.0)
@@ -38,12 +38,12 @@ $ skycoin
     └─┐├┴┐└┬┘│  │ │││││
     └─┘┴ ┴ ┴ └─┘└─┘┴┘└┘
 
- Available Commands:    
-  cli       skycoin command line interface    
-  daemon    skycoin wallet  
-  explorer  skycoin blockchain explorer  
-  newcoin   newcoin is a helper tool for creating new fiber coins  
-  web       skycoin thin client web wallet
+ Available Commands:
+  cli        skycoin command line interface
+  daemon     skycoin wallet
+  explorer   blockchain explorer
+  newcoin    create a new fibercoin
+  web        skycoin thin client web wallet
 
 Flags:
   -b, --bv        print runtime/debug.BuildInfo.Main.Version
@@ -62,8 +62,8 @@ Depends on your chosen method:
 | Method | Requires |
 |--------|----------|
 | Release binary | Nothing (pre-compiled) |
-| `go run github.com/skycoin/skycoin@develop` | `go` 1.23+ only |
-| `go run .` (from source) | `git` and `go` 1.23+ |
+| `go run github.com/skycoin/skycoin@develop` | `go` 1.27.4+ only |
+| `go run .` (from source) | `git` and `go` 1.27.4+ |
 
 **Optional - Clone the source:**
 ```bash
@@ -91,19 +91,29 @@ Creates deterministic wallet with genesis address, blockchain public/secret keys
 skycoin newcoin config > mycoin.toml
 ```
 
+The printed config holds Skycoin's own values: its genesis keys and
+signature, its peers, its peer list URL and its 100 distribution addresses.
+
 **Edit these fields:**
+- `coin_name`: "mycoin" *. It also names the data directory, `$HOME/.mycoin`
 - `display_name`: "MyCoin" *
 - `ticker`: "MYC" *
 - `genesis_coin_volume`: 100000000000000
 - `port`: 6000 *
 - `web_interface_port`: 6420 *
-- `default_connections`: ["your.server.ip:6000"] *
+- `default_connections`: ["your.server.ip:6000"] *. The default list is Skycoin's nodes
+- `peer_list_url`: "" or your own peers.txt URL *. The default is Skycoin's
+- `genesis_timestamp`: the default is Skycoin's, from 2015
 - `initial_unlocked_count`: Number of distribution addresses to unlock initially
 
 `*` Required changes
 
-**Leave blank** (auto-populated):
-- `genesis_address_str`, `blockchain_pubkey_str`, `genesis_signature_str`, `distribution_addresses`
+**No need to clear** the other fields. Step 4 replaces `genesis_address_str`
+and `blockchain_pubkey_str` with the keys of genesis.json and writes a new
+`genesis_signature_str`. Step 3 replaces `distribution_addresses`.
+
+fiber.toml has no data directory key. Use `--data-dir` to put the data
+somewhere other than `$HOME/.<coin_name>`.
 
 ### 3. Generate Distribution Addresses
 ```bash
@@ -125,12 +135,15 @@ Automatically:
 
 ### 5. Distribute Genesis Coins
 
-In a separate terminal:
+In a separate terminal, with the `web_interface_port` of mycoin.toml:
 ```bash
-RPC_ADDR="http://127.0.0.1:7420" COIN="mycoin" skycoin cli distributeGenesis $(jq -r '.entries[0].secret_key' genesis.json)
+RPC_ADDR="http://127.0.0.1:6420" skycoin cli distributeGenesis $(jq -r '.entries[0].secret_key' genesis.json)
 ```
 
 Creates block #1, distributing coins equally to all distribution addresses.
+
+Steps 1 to 5 are five commands and one edit. Nothing is copied from the
+logs by hand.
 
 ---
 
@@ -139,12 +152,18 @@ Creates block #1, distributing coins equally to all distribution addresses.
 **After first run**, mycoin.toml is fully populated:
 
 ```bash
-# Without GENESIS (using saved credentials)
+# Block publisher, the same command as step 4
+GENESIS=genesis.json FIBER_TOML=mycoin.toml skycoin daemon --block-publisher --download-peerlist=false --disable-default-peers
+
+# Or with the key on the command line, where ps and the shell history can see it
 FIBER_TOML=mycoin.toml skycoin daemon --block-publisher --blockchain-secret-key=$(jq -r '.entries[0].secret_key' genesis.json)
 
 # Peer node (different port/directory)
 FIBER_TOML=mycoin.toml skycoin daemon --port=7998 --data-dir=$HOME/.mycoin-peer --web-interface-port=7418
 ```
+
+A peer finds the publisher through `default_connections`. Do not give a peer
+`--disable-default-peers`, which drops that list too.
 
 **Import distribution wallets** using seeds from `seeds.csv`:
 ```bash
@@ -181,7 +200,7 @@ go build ./cmd/mycoin
 go run cmd/mycoin/mycoin.go --block-publisher --blockchain-secret-key=$(jq -r '.entries[0].secret_key' genesis.json)
 
 # Distribute genesis
-RPC_ADDR="http://127.0.0.1:7420" COIN="mycoin" skycoin cli distributeGenesis $(jq -r '.entries[0].secret_key' genesis.json)
+RPC_ADDR="http://127.0.0.1:6420" skycoin cli distributeGenesis $(jq -r '.entries[0].secret_key' genesis.json)
 ```
 
 ### Comparison
@@ -391,21 +410,19 @@ explorer.mycoin.com {
 
 ### Reset Blockchain
 
+Stop the node with Ctrl+C, then:
+
 ```bash
-# Stop instances
-pkill -f "mycoin\|skycoin daemon"
-
 # Remove blockchain data (keeps wallets)
-rm -rf ~/.mycoin/data.db ~/.mycoin/history.db ~/.mycoin/*.log
+rm -f ~/.mycoin/data.db
 
-# Clear genesis fields in fiber.toml
-sed -i 's/^genesis_address_str.*/genesis_address_str = ""/' mycoin.toml
-sed -i 's/^blockchain_pubkey_str.*/blockchain_pubkey_str = ""/' mycoin.toml  
-sed -i 's/^genesis_signature_str.*/genesis_signature_str = ""/' mycoin.toml
-
-# Re-run
-GENESIS=genesis.json FIBER_TOML=mycoin.toml skycoin daemon --block-publisher
+# Re-run steps 4 and 5
+GENESIS=genesis.json FIBER_TOML=mycoin.toml skycoin daemon --block-publisher --download-peerlist=false --disable-default-peers
 ```
+
+With `GENESIS` set the daemon makes a new genesis block and writes its
+signature to mycoin.toml, so the genesis fields need no clearing. Every peer
+must then use the new mycoin.toml and remove its own data too.
 
 ### Common Issues
 
@@ -434,27 +451,14 @@ GENESIS=genesis.json FIBER_TOML=mycoin.toml skycoin daemon --block-publisher
 
 ---
 
-## Key Improvements Over Manual Process
+## Compared with the Old Manual Process
 
-### Before
-❌ 8+ manual copy-paste steps  
-❌ Parse genesis signature from logs  
-❌ Multiple restarts and re-runs  
-❌ **10+ minutes, error-prone**
-
-### Now
-✅ 4 commands total  
-✅ Auto-populates fiber.toml  
-✅ Zero manual copy-paste  
-✅ **~30 seconds, reliable**
-
-**Benefits:**
-- ⚡ Fast: 30 seconds vs. 10+ minutes
-- 🎯 Reliable: No manual copy-paste
-- 🔒 Secure: Secret key never written to fiber.toml
-- 📦 Portable: Single binary, multiple coins
-- 🔄 Flexible: Change config without recompiling
-- 💰 Working distributeGenesis: Auto-reads daemon config
+The old process took the genesis signature from the logs and copied it and
+the keys into fiber.toml by hand, with restarts in between. Now the daemon
+writes the genesis address, public key and signature to fiber.toml itself,
+`fiberAddressGen` writes the distribution addresses, and `distributeGenesis`
+reads them from the running daemon. The secret key is never written to
+fiber.toml.
 
 ---
 

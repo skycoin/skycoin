@@ -98,6 +98,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - A node built without version -ldflags, such as `skywire skycoin daemon`,
   reported the old 0.28.7 in `/api/v1/health`. The version now comes from
   the Go build info when -ldflags do not set it.
+- Bip44 wallets kept in the browser in ui2 are scanned for used addresses
+  when the wallet list, the history or the wallet's page opens. Coins sent to
+  an address past the stored ones, such as Skywire rewards paid to an account
+  xpub, did not show until Scan addresses was pressed.
 
 ## 0.28.8
 

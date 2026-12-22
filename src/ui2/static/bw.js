@@ -84,12 +84,17 @@
 	function readTemp() {
 		try { return JSON.parse(sessionStorage.getItem(TEMP) || '[]'); } catch (_) { return []; }
 	}
-	function writeStored(list) { return hold(writeStoredNow(list)); }
-	function writeStoredNow(list) {
+	// lockedBefore, when given, is the locked list that was read. The write
+	// fails if another write replaced it since.
+	function writeStored(list, lockedBefore) { return hold(writeStoredNow(list, lockedBefore)); }
+	function writeStoredNow(list, lockedBefore) {
+		var replaced = function () { return !!lockedBefore && localStorage.getItem(LOCKED) !== lockedBefore; };
+		if (replaced()) return Promise.reject(new Error(msg('error')));
 		try { sessionStorage.setItem(TEMP, JSON.stringify(list.filter(function (w) { return w.temporary; }))); } catch (_) { /* private mode */ }
 		var s = JSON.stringify(list.filter(function (w) { return !w.temporary; }));
 		if (localStorage.getItem(LOCKED)) {
 			return encrypt(s, appPassword).then(function (c) {
+				if (replaced()) throw new Error(msg('error'));
 				localStorage.setItem(LOCKED, c);
 				localStorage.removeItem(WALLETS);
 			});
@@ -158,15 +163,28 @@
 		document.body.dispatchEvent(new CustomEvent('bw-ready'));
 	}
 
-	// The wasm cipher, the same build the Angular wallet loads.
+	// goRuntime loads wasm_exec.js on the pages that do not include it.
+	function goRuntime() {
+		if (window.Go) return Promise.resolve();
+		return new Promise(function (resolve, reject) {
+			var s = document.createElement('script');
+			s.src = root + 'assets/scripts/wasm_exec.js';
+			s.onload = resolve;
+			s.onerror = function () { reject(new Error(msg('error'))); };
+			document.head.appendChild(s);
+		});
+	}
+	// The wasm cipher, the same build the Angular wallet loads. A failed load
+	// is tried again on the next call.
 	var cipherReady = null;
 	function cipher() {
 		if (!cipherReady) {
-			cipherReady = (window.SkycoinCipher ? Promise.resolve() : (function () {
+			cipherReady = (window.SkycoinCipher ? Promise.resolve() : goRuntime().then(function () {
 				var go = new window.Go();
 				return WebAssembly.instantiateStreaming(fetch(root + 'assets/scripts/skycoin-lite.wasm'), go.importObject)
 					.then(function (r) { go.run(r.instance); });
-			})()).then(function () { return window.SkycoinCipher; });
+			})).then(function () { return window.SkycoinCipher; });
+			cipherReady.catch(function () { cipherReady = null; });
 		}
 		return cipherReady;
 	}
@@ -313,6 +331,71 @@
 			return function (s, n) { return call(c, 'bip44XPubAddresses', [xpub, chain, from + s, n]); };
 		};
 		return Promise.all([scan(xp(0, start[0]), keep), scan(xp(1, start[1]), 0)]);
+	}
+
+	// accountsScan finds the used addresses past the stored ones in every
+	// account of bip44 wallet w, as the node's scan does. It needs no password.
+	function accountsScan(c, w) {
+		return Promise.all(w.accounts.map(function (a) {
+			var start = [a.externalAddresses.length, a.changeAddresses.length];
+			return scanAccount(c, a.accountXpubKey, start, 0).then(function (r) {
+				return { xpub: a.accountXpubKey, start: start, found: r };
+			});
+		}));
+	}
+	// accountsAppend adds what accountsScan found to w and is how many were
+	// added. A chain that changed length since its scan is left alone.
+	function accountsAppend(w, scanned) {
+		var added = 0;
+		scanned.forEach(function (s) {
+			var a = w.accounts.find(function (x) { return x.accountXpubKey === s.xpub; });
+			if (!a) return;
+			[a.externalAddresses, a.changeAddresses].forEach(function (chain, i) {
+				if (chain.length !== s.start[i]) return;
+				s.found[i].forEach(function (x) { chain.push({ address: x.address }); });
+				added += s.found[i].length;
+			});
+		});
+		if (added) syncAddresses(w);
+		return added;
+	}
+
+	// scanOnOpen scans the bip44 wallets, or only the one whose first address
+	// is id, once the page shows them. show runs again if addresses were found.
+	// A failure only goes to the console, as the page works without the scan.
+	function scanOnOpen(id, show) {
+		var edited = false;
+		page.addEventListener('input', function (e) {
+			if (!e.target.closest('#bw-unlock')) edited = true;
+		});
+		// Showing again replaces the forms, so it waits for a focused field and
+		// for auto-move, and is left out once something was typed.
+		function showWhenIdle() {
+			if (edited) return;
+			var field = document.activeElement;
+			if (sweepActive() || (page.contains(field) && field.matches('input, select, textarea'))) {
+				setTimeout(showWhenIdle, 1000);
+				return;
+			}
+			show();
+		}
+		function wanted(w) { return ours(w) && isBip44(w) && (!id || firstAddress(w) === id); }
+		withList(function (list) { return list.filter(wanted); }).then(function (wallets) {
+			if (!wallets.length) return null;
+			return cipher().then(function (c) {
+				return wallets.reduce(function (before, w) {
+					return before.then(function () { return accountsScan(c, w); }).then(function (scanned) {
+						if (!scanned.some(function (s) { return s.found[0].length || s.found[1].length; })) return null;
+						var lockedBefore = localStorage.getItem(LOCKED);
+						return withList(function (list) {
+							var stored = list.filter(wanted).find(function (x) { return firstAddress(x) === firstAddress(w); });
+							if (!stored || !accountsAppend(stored, scanned)) return null;
+							return writeStored(list, lockedBefore).then(showWhenIdle);
+						});
+					}).catch(function (err) { console.warn('wallet scan:', err); });
+				}, Promise.resolve());
+			});
+		}).catch(function (err) { console.warn('wallet scan:', err); });
 	}
 
 	// save adds w to the stored list unless a wallet with its first address
@@ -817,20 +900,8 @@
 				return cipher().then(function (c) {
 					var found = 0;
 					return change(function (w) {
-						// More is the used addresses after the wallet's last ones,
-						// derived from start until a batch of 20 has none in use.
-						var more = function (derive, start) {
-							return scan(function (s, n) { return derive(start + s, n); }, 0);
-						};
 						if (isBip44(w)) {
-							// Every account is scanned, as the node's scan does.
-							return Promise.all(w.accounts.map(function (a) {
-								return scanAccount(c, a.accountXpubKey, [a.externalAddresses.length, a.changeAddresses.length], 0).then(function (r) {
-									r[0].forEach(function (x) { a.externalAddresses.push({ address: x.address }); });
-									r[1].forEach(function (x) { a.changeAddresses.push({ address: x.address }); });
-									found += r[0].length + r[1].length;
-								});
-							})).then(function () { syncAddresses(w); });
+							return accountsScan(c, w).then(function (scanned) { found = accountsAppend(w, scanned); });
 						}
 						var pw = field(form, 'password');
 						return secretsOf(c, w, pw).then(function (sec) {
@@ -843,7 +914,7 @@
 								}
 								return chain.slice(s, s + n);
 							};
-							return more(derive, 0).then(function (kept) {
+							return scan(derive, 0).then(function (kept) {
 								found = kept.length;
 								if (!found) return null;
 								kept.forEach(function (x) { w.addresses.push({ address: x.address }); });
@@ -1171,6 +1242,8 @@
 	}
 
 	var sweepBox = null;
+	// sweepActive is whether auto-move is running or holds the password.
+	var sweepActive = function () { return false; };
 	function sweepMsg(name) { return (sweepBox && sweepBox.getAttribute('data-msg-' + name)) || name; }
 
 	function sweepFlow(id) {
@@ -1183,7 +1256,8 @@
 		var session = null; // { sec, password, expires }
 		var state = { pending: [], confirmed: 0, last: '', txids: [], dests: [], error: '', paused: '', res: null };
 		var busy = false, lastSeq = -1, retryAt = 0, others = [];
-		holdWhile(function () { return busy || session !== null; });
+		sweepActive = function () { return busy || session !== null; };
+		holdWhile(sweepActive);
 
 		function rule() { return sweepRules()[id] || null; }
 		function wallet() {
@@ -1441,6 +1515,7 @@
 
 		// finish signs and sends the sweeps of res.
 		function finish(c, w, req, res, sec, fresh) {
+			if (!box.isConnected) return null;
 			state.res = Object.assign(state.res || {}, { exposed: res.exposed, uncovered: res.uncovered, coins: res.coins, hours: res.hours });
 			if (res.errors && res.errors.length) state.error = res.errors.join('\n');
 			if (res.no_hours && !(res.sweeps && res.sweeps.length)) {
@@ -1499,6 +1574,7 @@
 
 		// tick runs a pass on every new block, or again after a failure.
 		function tick() {
+			if (!box.isConnected) { clearInterval(ticking); return; }
 			if (session && session.expires && Date.now() >= session.expires) { session = null; render(); }
 			if (!ruleActive(rule()) || busy) return;
 			apiGet('v1/blockchain/metadata').then(function (m) {
@@ -1569,7 +1645,7 @@
 		window.addEventListener('pagehide', function () { session = null; });
 
 		wallet().then(function () { fill(); render(); return pass(); }).catch(function (err) { state.error = err.message; render(); });
-		setInterval(tick, 5000);
+		var ticking = setInterval(tick, 5000);
 	}
 
 	// static/hw.js keeps a Skywallet's wallet in the same list.
@@ -1581,18 +1657,22 @@
 			if (e) e.textContent = err && err.message ? err.message : msg('error');
 		};
 		if (mode === 'list') {
-			withList(function (list) { ready(list.filter(shown).map(summary)); }).catch(fail);
+			var showList = function () { return withList(function (list) { ready(list.filter(shown).map(summary)); }).catch(fail); };
+			showList().then(function () { scanOnOpen('', showList); });
 		} else if (mode === 'hw') {
 			var hwList = function () { withList(function (l) { ready(l.filter(isHw).map(summary)); }).catch(fail); };
 			document.body.addEventListener('hw-changed', hwList);
 			hwList();
 		} else if (mode === 'wallet') {
 			var id = page.getAttribute('data-bw-id');
-			withList(function (list) {
-				var w = list.filter(shown).find(function (x) { return firstAddress(x) === id; });
-				if (!w) throw new Error(msg('missing'));
-				ready(summary(w));
-			}).catch(fail);
+			var showWallet = function () {
+				return withList(function (list) {
+					var w = list.filter(shown).find(function (x) { return firstAddress(x) === id; });
+					if (!w) throw new Error(msg('missing'));
+					ready(summary(w));
+				}).catch(fail);
+			};
+			showWallet().then(function () { scanOnOpen(id, showWallet); });
 			walletOps(id);
 			document.body.addEventListener('htmx:afterSwap', function (e) {
 				if (e.detail.target && e.detail.target.id === 'bw-wallet') sweepFlow(id);

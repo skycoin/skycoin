@@ -132,6 +132,9 @@ the unit tests.
 `make check-ifaces` fails when an interface embeds another interface. List the
 methods instead. `scripts/guard/iface-allowlist.txt` only shrinks.
 
+`make check-layers` fails when a package imports one with a higher `c<layer>` label,
+see docs/code-descriptors.md. `go run ./scripts/guard -list layers` prints the tiers.
+
 `make check-inits` fails on a `func init()` outside package main. Call an
 explicit setup function from main instead. `scripts/guard/init-allowlist.txt`
 only shrinks.

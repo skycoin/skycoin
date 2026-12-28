@@ -5,7 +5,7 @@
 #
 # See docs/code-descriptors.md. Only well-formedness and per-package agreement
 # are checked. Which domain a package belongs to is a documentation choice, and
-# the layer is already enforced by the Go compiler, which rejects import cycles.
+# make check-layers compares the layer with the imports.
 # Written for bash 3.2 (macOS): no associative arrays.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1

@@ -1,9 +1,9 @@
 // Package main scripts/guard/main.go c4-coin-tool
 //
-// Command guard checks the Naming, interface and init rules of AGENTS.md.
+// Command guard checks the Naming, interface, init and layer rules.
 // Existing violations are listed in an allowlist that may only shrink.
 //
-//	go run ./scripts/guard names|ifaces|inits
+//	go run ./scripts/guard names|ifaces|inits|layers
 package main
 
 import (
@@ -53,12 +53,19 @@ var guards = map[string]guard{
 
 func main() {
 	dir := flag.String("dir", "scripts/guard", "directory holding the allowlists")
-	list := flag.Bool("list", false, "print the current violations instead of checking")
+	list := flag.Bool("list", false, "print the current violations, or the tiers for layers, instead of checking")
 	flag.Usage = func() {
-		fmt.Fprintln(os.Stderr, "usage: guard [-dir d] [-list] names|ifaces|inits")
+		fmt.Fprintln(os.Stderr, "usage: guard [-dir d] [-list] names|ifaces|inits|layers")
 		flag.PrintDefaults()
 	}
 	flag.Parse()
+	if flag.NArg() == 1 && flag.Arg(0) == "layers" {
+		if err := layersCheck(*list); err != nil {
+			fmt.Fprintln(os.Stderr, "guard:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	g, ok := guards[flag.Arg(0)]
 	if flag.NArg() != 1 || !ok {
 		flag.Usage()

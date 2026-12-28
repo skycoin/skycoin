@@ -158,11 +158,14 @@ check-ifaces: ## Fail on a new interface that embeds another interface (scripts/
 check-inits: ## Fail on a new func init() outside package main (scripts/guard/init-allowlist.txt only shrinks)
 	go run ./scripts/guard inits
 
+check-layers: ## Fail on an import of a package with a higher c<layer> label (docs/code-descriptors.md)
+	go run ./scripts/guard layers
+
 check-release-nocgo: ## Verify cmd/release builds without CGO (no hardware wallet)
 	CGO_ENABLED=0 go build -o /dev/null ./cmd/release/
 	@echo "cmd/release builds OK with CGO_ENABLED=0"
 
-check: lint check-descriptors check-names check-ifaces check-inits clean-coverage test test-386 integration-tests-stable check-newcoin ## Run tests and linters
+check: lint check-descriptors check-names check-ifaces check-inits check-layers clean-coverage test test-386 integration-tests-stable check-newcoin ## Run tests and linters
 
 integration-tests-stable: integration-test-stable \
 	integration-test-stable-disable-wallet-api \

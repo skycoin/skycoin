@@ -26,7 +26,8 @@ c<layer>-<domain>-<system>
 
 **Layer.** `c0` is the most generic tier and a lower tier never imports a
 higher one. A package's layer is the highest layer it imports, or that plus
-one. Go rejects import cycles, so this part cannot silently rot.
+one. `make check-layers` fails on an import that goes up. The Go compiler does not
+see this. It rejects only a cycle.
 
 **Domain.** Deliberately few. Detail goes into systems, and a new domain is
 only made for something that cannot be a system.
@@ -48,14 +49,14 @@ existing system.
 | system | packages | layer |
 |---|---|---|
 | `com.crypto` | `src/cipher` and everything under it | c0 |
-| `com.util` | `src/util/*` (`fee` is c1 because it reads `coin`) | c0, c1 |
+| `com.util` | `src/util/*` except `fee` | c0 |
 | `com.test` | `src/testutil`, `src/testutil/assert`, `src/testutil/require` | c0, c1 |
 
 ### `coin`
 
 | system | packages | layer |
 |---|---|---|
-| `coin.chain` | `coin`, `transaction`, `params`, `fiber`, `consensus`, `config` | c1 |
+| `coin.chain` | `coin`, `transaction`, `util/fee`, `params`, `fiber`, `consensus`, `config` | c1 |
 | `coin.wallet` | `wallet` and its kinds, `btc`, `eth`, `electrum` | c1 |
 | `coin.visor` | `visor/blockdb`, `visor/historydb`, `visor/dbutil`, `kvstorage` (c1), `visor` (c2) | c1, c2 |
 | `coin.daemon` | `daemon/gnet`, `daemon/pex`, `daemon/strand` (c1), `daemon` (c2) | c1, c2 |
@@ -92,8 +93,7 @@ It is not a rename. The layer, domain and system are labels to read and grep.
 They never appear in an identifier, a package name or an import path.
 
 Domain and system are not a lint rule. An `app` package importing `coin` is
-normal. Only the layer matches something the compiler checks, and it checks
-it already.
+normal. Only the layer is checked, by `make check-layers`.
 
 So `make check-descriptors` verifies only that
 
@@ -103,6 +103,12 @@ So `make check-descriptors` verifies only that
 
 There is no list of exceptions. Generated files (those with a
 `// Code generated ... DO NOT EDIT.` line) are skipped.
+
+## Tiers
+
+A layer groups several tiers. A package of tier t0 imports no other package of the
+repository. Any other package is one tier above the highest one it imports.
+`go run ./scripts/guard -list layers` prints the packages of every tier.
 
 ## Adding a file
 

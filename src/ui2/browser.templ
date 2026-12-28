@@ -130,6 +130,9 @@ templ BrowserWalletView(w Wallet) {
 	}
 	<section class="card">
 		<h2>{ T(ctx, "wallet.addresses") }</h2>
+		if w.Meta.Type != "skywallet" {
+			@bwAddressOps(w)
+		}
 		if len(w.Addrs) > 0 {
 			@addrTable(w)
 		}

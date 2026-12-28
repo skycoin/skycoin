@@ -121,7 +121,12 @@ func TestBrowserOptionsHaveNoNames(t *testing.T) {
 	start := strings.Index(body, `id="wallet-options"`)
 	require.Positive(t, start)
 	opts := body[start : start+strings.Index(body[start:], "</section>")]
-	for _, op := range []string{"rename", "address", "seed", "password", "reset", "delete"} {
+	addrs := body[strings.Index(body, `id="address-ops"`):strings.Index(body, `<table`)]
+	for _, op := range []string{"address", "scan"} {
+		require.Contains(t, addrs, `data-bw-op="`+op+`"`, "above the address list")
+	}
+	require.NotRegexp(t, regexp.MustCompile(`\sname=`), addrs, "no address field can be posted")
+	for _, op := range []string{"rename", "seed", "password", "reset", "delete"} {
 		require.Contains(t, opts, `data-bw-op="`+op+`"`)
 	}
 	require.NotRegexp(t, regexp.MustCompile(`\sname=`), opts, "no option field can be posted")
@@ -180,8 +185,8 @@ func TestBrowserAccounts(t *testing.T) {
 	require.Contains(t, body, "Savings")
 	main := body[strings.Index(body, `id="wallet-options"`):]
 	require.Contains(t, main, `data-bw-op="account"`)
-	require.Contains(t, main, `<select data-f="account"><option value="0">`)
-	require.Contains(t, main, `<option value="1">`)
+	require.Contains(t, body, `<select data-f="account"><option value="0">`)
+	require.Contains(t, body, `<option value="1">`)
 
 	// The account's address is in its own card, not in account 0's list.
 	accts := body[strings.Index(body, "<h2>Savings</h2>"):]

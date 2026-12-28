@@ -48,6 +48,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Changed
 
+- New addresses and Scan addresses of a browser wallet are above its address
+  list, so a long list no longer hides them.
 - The cipher wasm registry moved from `src/skycoin-web/src/gui` to
   `src/ui2/cipherwasm`, so it outlives the Angular wallet. `RegisterCipherWasm`,
   `CipherWasmRegistered`, `CipherWasmVersion`, `ServeCipherWasm` and

@@ -2,6 +2,7 @@ package ui2
 
 import (
 	"encoding/json"
+	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
@@ -221,4 +222,54 @@ func TestBrowserBackup(t *testing.T) {
 	require.Contains(t, body, `href="bw/wallet?id=`+w.ID+`#wallet-options"`)
 
 	require.Contains(t, postForm(h, "/bw/backup", url.Values{"wallets": {"nope"}}).Body.String(), "could not read")
+}
+
+// bw.js turns off the .form around each nameless password field on an insecure
+// page, so every such field needs one, and the page needs the reason's text.
+func TestBrowserInsecureFormLock(t *testing.T) {
+	x := sendNode(t)
+	x.n.browser = true
+	h := Handler(x.n, Options{})
+	wallet := url.Values{"wallet": {jsonOf(t, browserWallet(x))}}
+	bodies := map[string]string{"view": postForm(h, "/bw/wallet/view", wallet).Body.String()}
+	x.n.err = api.NewClientError("403 Forbidden", http.StatusForbidden, "Endpoint is disabled")
+	for _, path := range []string{"/bw/new", "/bw/load", "/bw/app-password", "/bw/send?id=" + x.spent, "/tx"} {
+		bodies[path] = get(t, h, path).Body.String()
+		require.Contains(t, bodies[path], `data-insecure="The browser cannot save a wallet on this page`, path)
+		require.Contains(t, bodies[path], `data-insecure-form="This form is turned off`, path)
+	}
+	password := regexp.MustCompile(`<input type="password"[^>]*>`)
+	for path, body := range bodies {
+		fields := password.FindAllStringIndex(body, -1)
+		require.NotEmpty(t, fields, path)
+		for _, at := range fields {
+			before := body[:at[0]]
+			require.Greater(t, strings.LastIndex(before, `class="form"`), strings.LastIndex(before, "</form>"),
+				"%s: %s", path, body[at[0]:at[1]])
+		}
+	}
+	script := get(t, h, "/static/bw.js").Body.String()
+	require.Contains(t, script, "getAttribute('data-insecure-form')")
+	require.Contains(t, script, "addEventListener('htmx:afterSwap', formsLock)")
+}
+
+// Loading a wallet is named after its seed, so it does not read as opening a
+// wallet that was saved before.
+func TestLoadNamesSeed(t *testing.T) {
+	x := sendNode(t)
+	node := Handler(x.n, Options{})
+	browserNode := sendNode(t).n
+	browserNode.browser = true
+	browser := Handler(browserNode, Options{})
+	for lang, want := range map[string]string{"en": "Restore from seed", "es": "Restaurar desde semilla", "zh": "从种子恢复"} {
+		require.Equal(t, want, catalog.T(lang, "create.load-title"))
+		require.Equal(t, want, catalog.T(lang, "create.load-button"))
+	}
+	for name, body := range map[string]string{
+		"node list": get(t, node, "/").Body.String(), "node form": get(t, node, "/load").Body.String(),
+		"browser list": get(t, browser, "/").Body.String(), "browser form": get(t, browser, "/bw/load").Body.String(),
+	} {
+		require.Contains(t, body, "Restore from seed", name)
+		require.NotContains(t, body, "Load wallet", name)
+	}
 }

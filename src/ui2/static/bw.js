@@ -16,6 +16,36 @@
 		warn.setAttribute('role', 'alert');
 		warn.textContent = document.body.getAttribute('data-insecure');
 		page.insertBefore(warn, page.firstChild);
+		formsLock();
+		document.addEventListener('htmx:afterSwap', formsLock);
+	}
+
+	// formLock disables a form that takes a seed or password and says why.
+	// Erasing a locked list needs no key, so that button keeps working.
+	function formLock(form) {
+		if (form.hasAttribute('data-bw-locked')) return;
+		form.setAttribute('data-bw-locked', '');
+		form.querySelectorAll('input, select, textarea, button').forEach(function (field) {
+			if (!field.hasAttribute('data-bw-erase')) field.disabled = true;
+		});
+		var why = document.createElement('p');
+		why.className = 'alert warn bw-lock-reason';
+		why.textContent = document.body.getAttribute('data-insecure-form');
+		form.insertBefore(why, form.firstChild);
+	}
+	// formUnlock undoes formLock for a Skywallet's send, which needs no password.
+	function formUnlock(form) {
+		if (!form.hasAttribute('data-bw-locked')) return;
+		form.removeAttribute('data-bw-locked');
+		form.querySelectorAll('input, select, textarea, button').forEach(function (field) { field.disabled = false; });
+		form.querySelector('.bw-lock-reason').remove();
+	}
+	// formsLock leaves out what a Skywallet does not use and named fields, which
+	// the node reads. Neither needs WebCrypto.
+	function formsLock() {
+		page.querySelectorAll('input[type=password]:not([name])').forEach(function (field) {
+			if (!field.closest('dialog, label[hidden]')) formLock(field.closest('.form'));
+		});
 	}
 	var root = page.getAttribute('data-bw-root') || '';
 	var WALLETS = 'wallets', LOCKED = 'lockedWallets';
@@ -691,7 +721,10 @@
 			if (!w) throw new Error(msg('missing'));
 			$('bw-data').value = JSON.stringify(summary(w));
 			document.body.dispatchEvent(new CustomEvent('bw-ready'));
-			if (isHw(w)) $('bw-send-password').closest('label').hidden = true;
+			if (isHw(w)) {
+				$('bw-send-password').closest('label').hidden = true;
+				formUnlock(form);
+			}
 			form.addEventListener('submit', function (e) {
 				e.preventDefault();
 				if (e.submitter) $('bw-unsigned').value = '';

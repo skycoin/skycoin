@@ -48,6 +48,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Changed
 
+- "Load wallet" in ui2 is now "Restore from seed" in every language, for browser
+  and node wallets. It read like opening a wallet that was saved before.
 - New addresses and Scan addresses of a browser wallet are above its address
   list, so a long list no longer hides them.
 - The cipher wasm registry moved from `src/skycoin-web/src/gui` to
@@ -97,6 +99,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Fixed
 
+- ui2 turns off the browser wallet forms that need a seed or a password when the
+  page is not secure, such as `http://` on a LAN address, and says why. They
+  took the seed and then saved nothing, as browsers offer no WebCrypto there.
 - A node built without version -ldflags, such as `skywire skycoin daemon`,
   reported the old 0.28.7 in `/api/v1/health`. The version now comes from
   the Go build info when -ldflags do not set it.

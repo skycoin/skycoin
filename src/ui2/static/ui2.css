@@ -100,6 +100,7 @@ select, input, textarea {
   border-radius: 4px; padding: 6px 8px; font: inherit;
 }
 input[type="checkbox"] { width: auto; }
+input:disabled, textarea:disabled, select:disabled { opacity: 0.5; cursor: default; }
 input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .icon-btn {
   display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%;
